@@ -49,12 +49,12 @@ def test_principal_com_agrupador_e_de_grupo_sem(tmp_path):
     saida = tmp_path / "saida"
     principal = (saida / TIMELINE_FILENAME).read_text(encoding="utf-8")
     assert "| Data | Tipo | Referência | Agrupador | Resumo |" in principal
-    assert "O resumo inteiro de cada peça está no `index-<grupo>.md`" in principal
+    assert "O resumo inteiro de cada peça está no índice do grupo dela" in principal
     assert "| G2 | G2 3 |" in principal
     grupo = (saida / group_timeline_filename("G1")).read_text(encoding="utf-8")
     assert "| Data | Tipo | Referência | Resumo |" in grupo and "Agrupador" not in grupo
     # A folha única não se repete ("f. 1 – f. 2" fica; "f. 3 – f. 3" não existe aqui).
-    assert "| f. 1 – f. 2 (a.pdf, p. 1) | G1 1 |" in grupo or "| f. 1 – f. 2 | G1 1 |" in grupo
+    assert "| f. 1 – f. 2 (a.pdf, p. 1) | G1 1 |" in grupo
 
 
 def test_folha_unica_nao_se_repete_na_referencia(tmp_path):

@@ -54,7 +54,11 @@ ESCAPE = "›"
 HEADER_PREFIX = "> GClaude Indexer ·"
 _MARKER_LIKE = re.compile(r"^(?:" + re.escape(ESCAPE) + r"|--- p\.|\[p\. \d|" + re.escape(HEADER_PREFIX) + ")")
 _WINDOWS_RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{n}" for n in range(1, 10)), *(f"LPT{n}" for n in range(1, 10))}
-_SAME_TEXT_SHOWN = 200
+# 2.1.8: o caminho relativo de uma parte fica em até ~110 caracteres
+# (`leitura/` + pasta do grupo + nome), para a saída poder estar até ~150
+# caracteres fundo no Drive sem bater no limite de 260 do Windows.
+GROUP_SLUG_CHARS = 24
+NAME_SLUG_CHARS = 40
 
 
 def short_hash(text: str, size: int = 6) -> str:
@@ -93,12 +97,18 @@ def path_hash(relative_path: str) -> str:
 
 def part_folder(group_key: str | None) -> str:
     group = group_key or "-"
-    return f"{slug(group, 40)}-{short_hash(group)}"
+    return f"{slug(group, GROUP_SLUG_CHARS)}-{short_hash(group)}"
+
+
+def _part_suffix(relative_path: str) -> str:
+    """O pedaço do nome que identifica o documento: o nome e o hash do
+    caminho. A limpeza casa por ele inteiro, não só pelo hash curto."""
+    stem = Path(normalized_path(relative_path)).stem
+    return f"-{slug(stem, NAME_SLUG_CHARS)}-{path_hash(relative_path)}-parte-"
 
 
 def part_name(projhash: str, relative_path: str, number: int) -> str:
-    stem = Path(normalized_path(relative_path)).stem
-    return f"{projhash}-{slug(stem, 60)}-{path_hash(relative_path)}-parte-{number:03d}.md"
+    return f"{projhash}{_part_suffix(relative_path)}{number:03d}.md"
 
 
 def escape_line(line: str) -> str:
@@ -109,8 +119,12 @@ def unescape_line(line: str) -> str:
     return line[len(ESCAPE):] if line.startswith(ESCAPE) else line
 
 
+def normalize_newlines(text: str) -> str:
+    return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
 def _escape_text(text: str) -> str:
-    return "\n".join(escape_line(line) for line in text.split("\n"))
+    return "\n".join(escape_line(line) for line in normalize_newlines(text).split("\n"))
 
 
 @dataclass
@@ -141,17 +155,30 @@ class Entry:
     no_text_pages: list[int] = field(default_factory=list)
     table_pages: list[int] = field(default_factory=list)
     page_count: int = 0
+    ocr_failed: bool = False
+
+
+def page_range(first: Page, last: Page | None = None) -> str:
+    """`p. 3` ou `p. 3–9`, com a folha entre parênteses quando ela diz
+    outra coisa: `p. 3–9 (f. 12–f. 18)`. No modo biblioteca a referência é
+    a própria página e não se repete; referência vazia ou igual nas duas
+    pontas aparece uma vez só (2.1.8)."""
+    if last is None or last.number == first.number:
+        numero = f"p. {first.number}"
+        ref = first.reference
+        propria = ref == numero
+    else:
+        numero = f"p. {first.number}–{last.number}"
+        a, b = first.reference, last.reference
+        ref = (a if a == b else f"{a}–{b}") if a and b else (a or b)
+        propria = a == f"p. {first.number}" and b == f"p. {last.number}"
+    if not ref or propria or ref == numero:
+        return numero
+    return f"{numero} ({ref})"
 
 
 def _marker(page: Page, last: Page | None = None, cont: bool = False) -> str:
-    if last is None or last.number == page.number:
-        numero = f"p. {page.number}"
-        ref = page.reference
-    else:
-        numero = f"p. {page.number}–{last.number}"
-        ref = f"{page.reference}–{last.reference}"
-    folha = "" if ref in ("", numero) or ref == f"p. {page.number}" else f" ({ref})"
-    return f"--- {numero}{folha}{' (cont.)' if cont else ''} ---"
+    return f"--- {page_range(page, last)}{' (cont.)' if cont else ''} ---"
 
 
 def _file_text(conn: sqlite3.Connection, file_id: int) -> list[tuple[str, str]] | None:
@@ -171,7 +198,8 @@ def _file_text(conn: sqlite3.Connection, file_id: int) -> list[tuple[str, str]] 
         return []
     else:
         rows = conn.execute(
-            "SELECT locator, text FROM fulltext WHERE rowid BETWEEN ? AND ? ORDER BY rowid", (first, last)
+            "SELECT locator, text FROM fulltext WHERE rowid BETWEEN ? AND ? AND file_id = ? ORDER BY rowid",
+            (first, last, file_id),
         ).fetchall()
     return [(row[0] or "", row[1] or "") for row in rows]
 
@@ -187,7 +215,11 @@ def _pages(conn: sqlite3.Connection, file_id: int, passages: list[tuple[str, str
     ]
     by_ref: dict[str, Page] = {}
     for page in pages:
-        by_ref.setdefault(page.reference, page)
+        if page.reference in by_ref:
+            # Duas páginas com a mesma referência: a passagem não diz de qual
+            # é, e juntar tudo na primeira diria que a outra não tem texto.
+            return None
+        by_ref[page.reference] = page
     textos: dict[int, list[str]] = {}
     for locator, text in passages:
         page = by_ref.get(locator.split(" · ", 1)[0])
@@ -197,15 +229,18 @@ def _pages(conn: sqlite3.Connection, file_id: int, passages: list[tuple[str, str
     for page in pages:
         partes = textos.get(page.number)
         if partes:
-            page.text = "\n".join(partes).strip("\n")
+            page.text = normalize_newlines("\n".join(partes)).strip("\n")
             page.has_text = bool(page.text.strip())
     return pages
 
 
 def _blocks(pages: list[Page], t) -> list[tuple[Page, Page, str | None, str | None]]:
     """Os blocos do texto em ordem: `(primeira, última, texto, marca)`.
-    Página sem texto e páginas seguidas com o mesmo texto viram só marca;
-    página com tabela tem texto e marca."""
+    Página sem texto vira só marca; página com tabela tem texto e marca.
+    Páginas seguidas com o mesmo texto: a primeira vai inteira (com a marca
+    de tabela, se tiver), e as seguintes viram uma marca que aponta para
+    ela. Até a 2.1.7 a primeira também virava marca, com só 200 caracteres
+    do texto: o resto não estava em parte nenhuma."""
     blocos: list[tuple[Page, Page, str | None, str | None]] = []
     i = 0
     while i < len(pages):
@@ -217,15 +252,13 @@ def _blocks(pages: list[Page], t) -> list[tuple[Page, Page, str | None, str | No
         j = i
         while j + 1 < len(pages) and pages[j + 1].has_text and pages[j + 1].text == page.text:
             j += 1
+        marca = "[" + t("reading.mark.table", page=page.number) + "]" if page.has_table else None
+        blocos.append((page, page, page.text, marca))
         if j > i:
-            amostra = " ".join(page.text.split())
-            if len(amostra) > _SAME_TEXT_SHOWN:
-                amostra = amostra[:_SAME_TEXT_SHOWN] + "…"
-            resumo = t("reading.mark.same_text", count=j - i + 1, text=amostra)
-            blocos.append((page, pages[j], None, f"[{resumo}]"))
-        else:
-            marca = "[" + t("reading.mark.table", page=page.number) + "]" if page.has_table else None
-            blocos.append((page, page, page.text, marca))
+            repetida = t("reading.mark.same_text", count=j - i, page=page.number)
+            if any(p.has_table for p in pages[i + 1 : j + 1]):
+                repetida += "; " + t("reading.mark.same_text_table")
+            blocos.append((pages[i + 1], pages[j], None, f"[{repetida}]"))
         i = j + 1
     return blocos
 
@@ -244,7 +277,7 @@ def _split(text: str, room: int) -> tuple[str, str]:
 
 
 def _header(t, config: ProjectConfig, path: str, first: Page, last: Page, number: int, total: int) -> str:
-    faixa = _marker(first, last)[4:-4]
+    faixa = page_range(first, last)
     return "\n".join((
         f"{HEADER_PREFIX} {t('reading.header.title', project=config.name)}",
         f"{HEADER_PREFIX} {t('reading.header.original', path=path)}",
@@ -282,7 +315,11 @@ def build_parts(pages: list[Page], budget: int, t) -> list[tuple[Page, Page, lis
     for primeira, ultima, texto, marca in _blocks(pages, t):
         if texto is None:
             linha = _marker(primeira, ultima)
-            pedaco = f"{linha} {marca}\n" if ultima is not primeira else f"{linha}\n{marca}\n"
+            # Página sem texto: a marca na linha de baixo (a volta a reconhece
+            # por `_MARK_LINE`). Páginas iguais: na linha do marcador, mesmo
+            # quando é uma só.
+            na_linha = ultima is not primeira or primeira.has_text
+            pedaco = f"{linha} {marca}\n" if na_linha else f"{linha}\n{marca}\n"
             if tamanho and tamanho + len(pedaco) > budget:
                 fechar()
             juntar(primeira, ultima, pedaco)
@@ -393,6 +430,7 @@ def plan_entries(conn: sqlite3.Connection, config: ProjectConfig, language: str)
         if not paginas or len(sem_texto) == len(paginas):
             resultado.append((Entry(
                 caminho, row["group_key"], "no_text", no_text_pages=sem_texto, page_count=len(paginas),
+                ocr_failed=bool(row["ocr_failed"]),
             ), []))
             continue
         # O cabeçalho mais longo possível entra no orçamento.
@@ -409,6 +447,7 @@ def plan_entries(conn: sqlite3.Connection, config: ProjectConfig, language: str)
         resultado.append((Entry(
             caminho, row["group_key"], "parts", parts=partes, folder=pasta,
             no_text_pages=sem_texto, table_pages=tabelas, page_count=len(paginas),
+            ocr_failed=bool(row["ocr_failed"]),
         ), textos))
     return resultado
 
@@ -452,9 +491,9 @@ def _safe_dirs(root: Path) -> list[Path]:
     return pastas
 
 
-def clean_parts(output_folder: str | Path, keep: set[Path] | None = None, *, path_hashes: set[str] | None = None) -> int:
+def clean_parts(output_folder: str | Path, keep: set[Path] | None = None, *, suffixes: set[str] | None = None) -> int:
     """Apaga as partes que sobraram: as que não estão em `keep`, ou (com
-    `path_hashes`) só as desses documentos. Só `*-parte-*.md`, o marcador e
+    `suffixes`, de `_part_suffix`) só as desses documentos. Só `*-parte-*.md`, o marcador e
     pastas vazias; nada fora de `leitura/`."""
     root = reading_root(output_folder)
     apagadas = 0
@@ -465,8 +504,8 @@ def clean_parts(output_folder: str | Path, keep: set[Path] | None = None, *, pat
         for arquivo in pasta.glob(PART_GLOB):
             if not arquivo.is_file() or _is_link(arquivo) or not _PART_RE.search(arquivo.name):
                 continue
-            if path_hashes is not None:
-                if not any(f"-{h}-parte-" in arquivo.name for h in path_hashes):
+            if suffixes is not None:
+                if not any(s in arquivo.name for s in suffixes):
                     continue
             elif arquivo.resolve() in keep_resolved:
                 continue
@@ -487,9 +526,8 @@ def clean_parts(output_folder: str | Path, keep: set[Path] | None = None, *, pat
     return apagadas
 
 
-def remove_reading(output_folder: str | Path) -> None:
-    """Desligar a leitura por partes (ou excluir o projeto): as partes, o
-    marcador, as pastas vazias e o mapa."""
+def _remove_folder(output_folder: str | Path) -> None:
+    """As partes, o marcador e a pasta `leitura/` se ficou vazia."""
     clean_parts(output_folder, set())
     root = reading_root(output_folder)
     marcador = root / FOLDER_MARKER
@@ -503,6 +541,16 @@ def remove_reading(output_folder: str | Path) -> None:
             root.rmdir()
     except OSError:
         pass
+
+
+def remove_reading(output_folder: str | Path, *, remove_map: bool = True) -> None:
+    """Desligar a leitura por partes (ou excluir o projeto): as partes, o
+    marcador, as pastas vazias e, com `remove_map`, o mapa. A geração passa
+    `remove_map=False` e apaga o mapa ela mesma, para ele entrar na lista
+    do que tirar do Projeto."""
+    _remove_folder(output_folder)
+    if not remove_map:
+        return
     mapa = Path(output_folder) / LEITURA_MAP_FILENAME
     try:
         mapa.unlink()
@@ -512,8 +560,8 @@ def remove_reading(output_folder: str | Path) -> None:
 
 def remove_parts_of(output_folder: str | Path, relative_paths) -> int:
     """As partes dos documentos que saíram ou mudaram (`invalidation`)."""
-    hashes = {path_hash(p) for p in relative_paths}
-    return clean_parts(output_folder, path_hashes=hashes) if hashes else 0
+    sufixos = {_part_suffix(p) for p in relative_paths}
+    return clean_parts(output_folder, suffixes=sufixos) if sufixos else 0
 
 
 @dataclass
@@ -521,6 +569,7 @@ class WriteResult:
     entries: list[Entry]
     written: int
     removed: int
+    unsafe: bool = False
 
 
 def write_parts(conn: sqlite3.Connection, config: ProjectConfig, language: str) -> WriteResult:
@@ -528,18 +577,58 @@ def write_parts(conn: sqlite3.Connection, config: ProjectConfig, language: str) 
     root = reading_root(config.output_folder)
     manter: set[Path] = set()
     gravadas = 0
+    if any(e.parts for e, _ in entradas) and not _safe_to_write(config.output_folder, root):
+        raise ReadingFolderUnsafe(str(root))
+    # Tudo conferido antes da primeira gravação: uma pasta insegura no fim
+    # da lista não deixa as primeiras partes gravadas. `_is_link` sem
+    # `exists()`: um link quebrado diz False em `exists()`.
+    marcador = root / FOLDER_MARKER
+    gravar: list[tuple[Path, str]] = []
     for entrada, textos in entradas:
+        pasta = root / entrada.folder
+        if entrada.parts and not _safe_to_write(config.output_folder, pasta):
+            raise ReadingFolderUnsafe(str(pasta))
         for parte, texto in zip(entrada.parts, textos):
-            caminho = root / entrada.folder / parte.name
-            manter.add(caminho)
-            if _write_exact(caminho, texto):
-                gravadas += 1
+            caminho = pasta / parte.name
+            if _is_link(caminho):
+                raise ReadingFolderUnsafe(str(caminho))
+            gravar.append((caminho, texto))
+    if gravar and _is_link(marcador):
+        raise ReadingFolderUnsafe(str(marcador))
+    for caminho, texto in gravar:
+        manter.add(caminho)
+        if _write_exact(caminho, texto):
+            gravadas += 1
     if manter:
-        marcador = root / FOLDER_MARKER
         if not marcador.exists():
             _write_exact(marcador, "GClaude Indexer: partes de leitura (geradas; não edite).\n")
-    removidas = clean_parts(config.output_folder, manter)
+        removidas = clean_parts(config.output_folder, manter)
+    else:
+        removidas = clean_parts(config.output_folder, set())
+        _remove_folder(config.output_folder)
     return WriteResult([e for e, _ in entradas], gravadas, removidas)
+
+
+class ReadingFolderUnsafe(OSError):
+    """`leitura/` (ou uma pasta dela) é atalho ou junção, ou fica fora da
+    pasta de saída: gravar ali escreveria em outro lugar."""
+
+
+def _safe_to_write(output_folder: str | Path, folder: Path) -> bool:
+    """A pasta não é atalho nem junção (nem nenhuma acima dela até a
+    saída) e, resolvida, fica dentro da saída."""
+    base = Path(output_folder)
+    atual = folder
+    # De `folder` até `leitura/`, sem contar a própria saída: a pasta que o
+    # usuário escolheu pode ser junção (a resolução abaixo segue as duas).
+    while atual != base and atual.parent != atual:
+        if _is_link(atual):
+            return False
+        atual = atual.parent
+    try:
+        return folder.resolve().is_relative_to(base.resolve())
+    except OSError:
+        return False
 
 
 def is_part_name(name: str) -> bool:

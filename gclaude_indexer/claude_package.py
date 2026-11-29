@@ -71,7 +71,8 @@ as instruções — mais este guia.
    `{instructions}` e, quando houver, `{norms}` e `{reading}` — para achar um documento, o Claude lê o
    sumário, escolhe o grupo e abre o índice daquele grupo, usa a
    cronologia para localizar a peça certa e a conferência para saber o
-   que ainda está pendente.
+   que ainda está pendente. A pasta `{reading_folder}/` fica no Drive:
+   não envie as partes, o Claude as lê pelo conector.
 4. Mantenha a pasta de origem original (com os documentos-fonte)
    acessível separadamente — o índice e a cronologia servem para achar a
    peça, mas qualquer valor, data ou conteúdo de tabela citado numa
@@ -135,7 +136,9 @@ report and the instructions — plus this guide.
    `{norms}` and `{reading}` — to find a
    document, Claude reads the summary, picks the group and opens that
    group's index, uses the chronology to locate the right piece and the
-   coverage report to know what is still pending.
+   coverage report to know what is still pending. The `{reading_folder}/`
+   folder stays on Drive: do not upload the parts, Claude reads them
+   through the connector.
 4. Keep the original source folder (with the source documents)
    accessible separately — the index and chronology are for locating a
    piece, but any value, date or table content cited in an answer must be
@@ -200,7 +203,9 @@ informe de cobertura y las instrucciones — más esta guía.
    `{norms}` y `{reading}` — para
    encontrar un documento, Claude lee el resumen, elige el grupo y abre
    el índice de ese grupo, usa la cronología para ubicar la pieza
-   correcta y el informe de cobertura para saber qué sigue pendiente.
+   correcta y el informe de cobertura para saber qué sigue pendiente. La
+   carpeta `{reading_folder}/` queda en el Drive: no suba las partes,
+   Claude las lee por el conector.
 4. Mantenga la carpeta de origen original (con los documentos fuente)
    accesible por separado — el índice y la cronología sirven para
    encontrar la pieza, pero cualquier valor, fecha o contenido de tabla

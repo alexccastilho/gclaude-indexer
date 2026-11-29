@@ -175,3 +175,26 @@ def test_remover_o_original_pela_tela_atualizar(tmp_path):
         _comparar_com_o_zero(conn, origem, tmp_path)
     finally:
         conn.close()
+
+
+@pytest.mark.parametrize("nome_da_copia", ["0-copia.pdf", "zz-copia.pdf"])
+def test_remover_o_original_com_peca_ja_classificada_no_grupo_da_copia(tmp_path, nome_da_copia):
+    """Revisão cruzada da 2.1.7 (item 52): o grupo da cópia já tem um
+    arquivo classificado, e a cópia entra antes ou depois dele."""
+    origem = tmp_path / "origem"
+    (origem / "G1").mkdir(parents=True)
+    (origem / "G2").mkdir()
+    _pdf_de_paginas(origem / "G1" / "a.pdf", "A", 5)
+    _pdf_de_paginas(origem / "G1" / "b.pdf", "B", 4)
+    _pdf_de_paginas(origem / "G2" / "m.pdf", "M", 5)
+    shutil.copyfile(origem / "G1" / "a.pdf", origem / "G2" / nome_da_copia)
+    conn, config = _do_zero(origem, tmp_path / "saida")
+    assert _status(conn, f"G2/{nome_da_copia}") == "duplicate"
+
+    (origem / "G1" / "a.pdf").unlink()
+    _atualizar_e_executar(conn, config)
+
+    try:
+        _comparar_com_o_zero(conn, origem, tmp_path)
+    finally:
+        conn.close()

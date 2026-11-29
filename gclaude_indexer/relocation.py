@@ -254,9 +254,11 @@ def _instruction_is_ours(path: Path) -> bool:
 
 
 def _reading_folder_is_ours(folder: Path) -> bool:
-    """`leitura/`: o marcador e, um nível abaixo, só partes de leitura."""
+    """`leitura/`: o marcador e, um nível abaixo, só partes de leitura. Sem
+    o marcador a pasta não é nossa, mesmo vazia (2.1.8)."""
     from .reading_parts import FOLDER_MARKER, is_part_name
 
+    tem_marcador = False
     with os.scandir(folder) as entries:
         for entry in entries:
             if _is_link(Path(entry.path)):
@@ -264,6 +266,7 @@ def _reading_folder_is_ours(folder: Path) -> bool:
             if not entry.is_dir(follow_symlinks=False):
                 if entry.name != FOLDER_MARKER:
                     return False
+                tem_marcador = True
                 continue
             with os.scandir(entry.path) as inner:
                 for child in inner:
@@ -271,7 +274,7 @@ def _reading_folder_is_ours(folder: Path) -> bool:
                         raise RelocationError("relocation.error.link", path=child.path)
                     if child.is_dir(follow_symlinks=False) or not is_part_name(child.name):
                         return False
-    return True
+    return tem_marcador
 
 
 def _source_paths(old: Path) -> list[str]:

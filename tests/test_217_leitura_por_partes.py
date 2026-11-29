@@ -120,7 +120,9 @@ def test_marcas_sem_texto_tabela_e_paginas_iguais(tmp_path):
 
     junto = "".join(textos)
     assert "--- p. 2 (f. 11) ---\n[p. 2: sem texto extraído; ler no arquivo original]" in junto
-    assert "--- p. 3–5 (f. 12–f. 14) --- [3 páginas com o mesmo texto: «Para verificar" in junto
+    # 2.1.8: a primeira das páginas iguais vai inteira; as seguintes apontam para ela.
+    assert "--- p. 3 (f. 12) ---\nPara verificar as assinaturas, acesse o portal.\n" in junto
+    assert "--- p. 4–5 (f. 13–f. 14) --- [2 página(s) com o mesmo texto da p. 3, que está inteira acima]" in junto
     assert "[p. 6: tem tabela; conferir colunas e valores no original]" in junto
     assert entrada.no_text_pages == [2] and entrada.table_pages == [6]
 

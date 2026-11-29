@@ -843,9 +843,17 @@ def _reading_entries(conn, config: ProjectConfig, language: str):
     from . import reading_parts
 
     if not config.reading_parts:
-        reading_parts.remove_reading(config.output_folder)
+        # O mapa sai por `generate_reading_md` (`_remove_output`), para
+        # entrar na lista do que tirar do Projeto.
+        reading_parts.remove_reading(config.output_folder, remove_map=False)
         return None
-    resultado = reading_parts.write_parts(conn, config, language)
+    try:
+        resultado = reading_parts.write_parts(conn, config, language)
+    except reading_parts.ReadingFolderUnsafe as exc:
+        record_event(
+            conn, "import", "error", "log.reading.unsafe_folder", {"path": str(exc)}, language=language,
+        )
+        return reading_parts.WriteResult([], 0, 0, unsafe=True)
     if resultado.written:
         record_event(
             conn, "import", "info", "log.reading.parts_written", {"count": resultado.written}, language=language,
@@ -863,9 +871,9 @@ def _reading_map_will_exist(conn, config: ProjectConfig, language: str) -> bool:
 
 
 def _page_range(first, last) -> str:
-    from .reading_parts import _marker
+    from .reading_parts import page_range
 
-    return _marker(first, last)[4:-4]
+    return page_range(first, last)
 
 
 def _compact(numbers: list[int]) -> str:
@@ -898,12 +906,12 @@ def generate_reading_md(conn, config: ProjectConfig, language: str) -> Path | No
         if e.group != grupo_atual:
             grupo_atual = e.group
             linhas += ["", f"## {e.group or '—'}", ""]
-        linhas.append(t("artifact.reading.entry", path=e.path, group=e.group or "—", pages=e.page_count))
+        linhas.append(t("artifact.reading.entry", path=_code(e.path), group=e.group or "—", pages=e.page_count))
         if e.kind == "parts":
             com_partes[e.path] = e
             for parte in e.parts:
                 linhas.append(t(
-                    "artifact.reading.part_row", name=f"{LEITURA_FOLDER}/{e.folder}/{parte.name}",
+                    "artifact.reading.part_row", name=_code(parte.name),
                     range=_page_range(parte.first, parte.last),
                 ))
             if e.no_text_pages:
@@ -912,13 +920,18 @@ def generate_reading_md(conn, config: ProjectConfig, language: str) -> Path | No
                 linhas.append(t("artifact.reading.table_pages", pages="p. " + _compact(e.table_pages)))
         else:
             linhas.append(t(f"artifact.reading.kind_{e.kind}"))
-    copias = [
-        entrada for grupo in copies_by_group(conn, config).values() for entrada in grupo
-        if entrada.original in com_partes
-    ]
+        if e.ocr_failed:
+            linhas.append(t("artifact.reading.ocr_failed"))
+    copias = sorted(
+        (
+            entrada for grupo in copies_by_group(conn, config).values() for entrada in grupo
+            if entrada.original in com_partes
+        ),
+        key=lambda c: c.path,
+    )
     if copias:
         linhas += ["", f"## {t('artifact.reading.copies_title')}", ""]
-        linhas += [t("artifact.reading.copy_row", path=c.path, original=c.original) for c in copias]
+        linhas += [t("artifact.reading.copy_row", path=_code(c.path), original=_code(c.original)) for c in copias]
     write_if_changed(caminho, "\n".join(linhas) + "\n")
     return caminho
 
@@ -962,7 +975,7 @@ def generate_index_md(conn, config: ProjectConfig, language: str) -> list[Path]:
     ]
     if not items:
         resumo += ["", t("artifact.index.empty")]
-    if items or copies_by_group(conn, config):
+    if items or any(g is not None for g in copies_by_group(conn, config)):
         resumo += ["", f"## {t('artifact.index.summary_title')}", ""]
 
     cabecalho = [header, "|" + "---|" * len(colunas)]
@@ -1041,6 +1054,8 @@ def generate_index_md(conn, config: ProjectConfig, language: str) -> list[Path]:
             tamanho += custo
         return blocos
 
+    com_copias: dict[str, list[Path]] = {}
+
     def escrever(nome_base: str, group: str, pecas: list, entradas: list[CopyEntry] = ()) -> list[tuple[Path, list]]:
         partes = em_partes(pecas) if pecas else []
         # O conteúdo de cada arquivo: as linhas de peças e o que vem depois.
@@ -1077,6 +1092,8 @@ def generate_index_md(conn, config: ProjectConfig, language: str) -> list[Path]:
             corpo += rodape
             write_if_changed(caminho, "\n".join(corpo) + "\n")
             escritos.append((caminho, parte))
+            if rodape:
+                com_copias.setdefault(group, []).append(caminho)
         return escritos
 
     def rotulo(escritos: list[tuple[Path, list]]) -> str:
@@ -1129,8 +1146,10 @@ def generate_index_md(conn, config: ProjectConfig, language: str) -> list[Path]:
                 folhas = faixa(parte) if parte else t("artifact.index.copies_part")
                 resumo.append(t("artifact.index.summary_part_row", file=caminho.name, sheets=folhas))
         if copias_do_grupo and do_grupo:
+            onde = com_copias.get(group) or [do_acervo[-1][0]]
             resumo.append(t(
-                "artifact.index.summary_copies_row", count=len(copias_do_grupo), file=do_acervo[-1][0].name,
+                "artifact.index.summary_copies_row", count=len(copias_do_grupo),
+                file=onde[0].name if len(onde) == 1 else f"{onde[0].name} … {onde[-1].name}",
             ))
 
         caminhos += [caminho for caminho, _ in do_acervo]
@@ -1182,8 +1201,8 @@ def timeline_summary(type_: str | None, summary: str | None, limit: int = TIMELI
     `limit` caracteres, na última palavra inteira, com "…"."""
     if not summary:
         return summary
-    texto = " ".join(summary.split())
-    tipo = (type_ or "").strip()
+    texto = unicodedata.normalize("NFC", " ".join(summary.split()))
+    tipo = unicodedata.normalize("NFC", (type_ or "").strip())
     if tipo and len(texto) > len(tipo) and _fold(texto[: len(tipo)]) == _fold(tipo):
         resto = texto[len(tipo):].lstrip()
         if resto[:1] in _TIMELINE_SEPARATORS and resto[1:].strip():
@@ -1354,13 +1373,14 @@ class _Capped:
     def __init__(self, t, limit: int | None):
         self.t, self.limit, self.truncated = t, limit, False
 
-    def take(self, rows: list, render) -> list[str]:
+    def take(self, rows: list, render, indent: str = "") -> list[str]:
         shown = rows if self.limit is None else rows[: self.limit]
         lines = [render(row) for row in shown]
         if len(shown) < len(rows):
             self.truncated = True
             lines.append(
-                "- " + self.t("artifact.review.more_in_full", count=len(rows) - len(shown), file=REVIEW_FULL_FILENAME)
+                indent + "- "
+                + self.t("artifact.review.more_in_full", count=len(rows) - len(shown), file=REVIEW_FULL_FILENAME)
             )
         return lines
 
@@ -1400,6 +1420,8 @@ def _resolved_error_test(conn):
             return False
         if window in windows:
             return windows[window] == WINDOW_DONE
+        if "::" not in window:
+            return False
         prefix = window.split("::", 1)[0]
         done, pending = by_prefix.get(prefix, (0, 0))
         if done >= 1 and pending == 0:
@@ -1441,7 +1463,7 @@ def _review_lines(conn, config: ProjectConfig, language: str, t, cap: _Capped) -
     }
     total_items = conn.execute("SELECT COUNT(*) FROM item").fetchone()[0]
     total_low_confidence_items = conn.execute(
-        "SELECT COUNT(*) FROM item WHERE confidence = 'low'"
+        "SELECT COUNT(*) FROM item WHERE confidence = 'low' AND engine != ?", (planalto.ENGINE,)
     ).fetchone()[0]
 
     lines = [
@@ -1478,7 +1500,7 @@ def _review_lines(conn, config: ProjectConfig, language: str, t, cap: _Capped) -
         "SELECT group_key, COUNT(*) AS n FROM window WHERE status = ? GROUP BY group_key ORDER BY group_key",
         (WINDOW_PENDING,),
     ).fetchall()
-    lines += cap.take(pendentes, lambda r: f"  - **{r['group_key']}**: {r['n']}")
+    lines += cap.take(pendentes, lambda r: f"  - **{r['group_key']}**: {r['n']}", indent="  ")
 
     lines += ["", f"## {t('artifact.review.items_section')}"]
     lines.append(f"- {t('artifact.review.items_total')}: {total_items}")
@@ -1493,7 +1515,7 @@ def _review_lines(conn, config: ProjectConfig, language: str, t, cap: _Capped) -
     lines += cap.take(baixas, lambda r: "  - **{}** {} — {} — {}".format(
         r["group_key"], r["start_ref"] if r["start_ref"] == r["end_ref"] else f"{r['start_ref']} – {r['end_ref']}",
         r["type"] or "—", _code(r["files"] or "—"),
-    ))
+    ), indent="  ")
 
     gaps = _gaps_by_group(conn)
     lines += ["", f"## {t('artifact.review.gaps_section')}"]
@@ -1552,17 +1574,23 @@ def _review_reading_line(config: ProjectConfig, t) -> str:
     if not config.reading_parts:
         return t("artifact.review.reading_off")
     previa = _reading_written.get()
+    if previa is not None and previa.unsafe:
+        return t("artifact.review.reading_unsafe", folder=LEITURA_FOLDER)
     if previa is not None:
         documentos = len(previa.entries)
         partes = sum(len(e.parts) for e in previa.entries)
     else:
-        from .reading_parts import PART_GLOB, reading_root
+        from .reading_parts import PART_GLOB, _safe_dirs, map_exists, reading_root
 
         raiz = reading_root(config.output_folder)
-        partes = sum(1 for _ in raiz.glob(f"*/{PART_GLOB}")) if raiz.is_dir() else 0
+        partes = sum(1 for pasta in _safe_dirs(raiz) if pasta != raiz for _ in pasta.glob(PART_GLOB))
         documentos = None
+        if not partes and map_exists(config.output_folder):
+            documentos = "—"
     if not partes and not documentos:
         return t("artifact.review.reading_none")
+    if not partes:
+        return t("artifact.review.reading_listed", documents=documentos, map=LEITURA_MAP_FILENAME)
     return t("artifact.review.reading_on", parts=partes, documents=documentos if documentos is not None else "—",
              map=LEITURA_MAP_FILENAME, folder=LEITURA_FOLDER)
 
@@ -1604,23 +1632,55 @@ def _review_awaiting_lines(conn, t, cap: _Capped) -> list[str]:
     ).fetchall()
     if not rows:
         return [t("artifact.review.awaiting_none")]
-    por_grupo = Counter(row["group_key"] or "—" for row in rows)
-    lines = [f"- **{g}**: {n}" for g, n in sorted(por_grupo.items())]
-    lines += cap.take(rows, lambda r: f"  - {_code(r['relative_path'])} ({r['status']})")
+    # Cada arquivo debaixo do seu grupo (até a 2.1.7 todos ficavam debaixo
+    # do último grupo da lista).
+    por_grupo: dict[str, list] = {}
+    for row in rows:
+        por_grupo.setdefault(row["group_key"] or "—", []).append(row)
+    lines: list[str] = []
+    restam = None if cap.limit is None else cap.limit
+    grupos = sorted(por_grupo.items())
+    for posicao, (grupo, arquivos) in enumerate(grupos):
+        if restam is not None and restam <= 0:
+            # Teto atingido: os grupos que sobram numa linha só.
+            cap.truncated = True
+            lines.append("- " + t(
+                "artifact.review.more_in_full", count=sum(len(a) for _, a in grupos[posicao:]),
+                file=REVIEW_FULL_FILENAME,
+            ))
+            break
+        lines.append(f"- **{grupo}**: {len(arquivos)}")
+        if restam is None:
+            mostrar = arquivos
+        else:
+            mostrar = arquivos[: max(restam, 0)]
+            restam -= len(mostrar)
+        lines += [f"  - {_code(r['relative_path'])} ({r['status']})" for r in mostrar]
+        if len(mostrar) < len(arquivos):
+            cap.truncated = True
+            lines.append("  - " + t(
+                "artifact.review.more_in_full", count=len(arquivos) - len(mostrar), file=REVIEW_FULL_FILENAME,
+            ))
     return lines
 
 
 def _same_name_lines(conn, t, cap: _Capped) -> list[str]:
     marks, values = in_params(OUT_OF_INDEX)
-    rows = conn.execute(
-        f"SELECT lower(name) AS chave, relative_path FROM file"
-        f" WHERE status NOT IN ({marks}) AND sha256 IS NOT NULL AND sha256 != ''"
-        f" AND lower(name) IN ("
-        f"   SELECT lower(name) FROM file WHERE status NOT IN ({marks}) AND sha256 IS NOT NULL AND sha256 != ''"
-        f"   GROUP BY lower(name) HAVING COUNT(DISTINCT sha256) > 1"
-        f" ) ORDER BY lower(name), relative_path",
-        (*values, *values),
-    ).fetchall()
+    # Em Python: `lower()` do SQLite só dobra ASCII, e "Decisão.pdf" e
+    # "DECISÃO.pdf" passavam como nomes diferentes.
+    por_nome: dict[str, list] = {}
+    for row in conn.execute(
+        f"SELECT name, relative_path, sha256 FROM file"
+        f" WHERE status NOT IN ({marks}) AND sha256 IS NOT NULL AND sha256 != ''",
+        values,
+    ):
+        por_nome.setdefault(unicodedata.normalize("NFC", row["name"]).casefold(), []).append(row)
+    rows = [
+        {"chave": chave, "relative_path": row["relative_path"]}
+        for chave, linhas in sorted(por_nome.items())
+        if len({r["sha256"] for r in linhas}) > 1
+        for row in sorted(linhas, key=lambda r: r["relative_path"])
+    ]
     if not rows:
         return [t("artifact.review.same_name_none")]
     grupos: dict[str, list[str]] = {}
@@ -1697,7 +1757,7 @@ def _ignored_files_lines(conn, t, cap: _Capped | None = None) -> list[str]:
             for extension, count in extensions.most_common()
         ))
         if reason not in _REASONS_COUNT_ONLY:
-            lines += cap.take(group, lambda row: f"  - {_code(row['relative_path'])}")
+            lines += cap.take(group, lambda row: f"  - {_code(row['relative_path'])}", indent="  ")
         if reason == "google_doc":
             lines.append(f"  - {t('artifact.review.ignored_google_note')}")
     return lines
@@ -1818,7 +1878,7 @@ def project_instructions_sections(
         lines += [
             f"## {t('artifact.project_instructions.reading_section')}",
             "",
-            t("artifact.project_instructions.reading_rule", map=named(LEITURA_MAP_FILENAME)),
+            t("artifact.project_instructions.reading_rule", map=named(LEITURA_MAP_FILENAME), review_file=named(REVIEW_FILENAME)),
             "",
         ]
 
@@ -2000,16 +2060,37 @@ class ArtifactStaleness:
     generated_at: str
 
 
+_HASHED_OPTIONS = ("reading_parts", "reading_part_chars", "timeline_split_items")
+
+
+def _stored_options(conn: sqlite3.Connection) -> tuple | None:
+    """As opções que mudam a saída, direto do JSON gravado (com o padrão de
+    `ProjectConfig` para a que faltar): um campo inválido em outra opção
+    não as tira do hash."""
+    try:
+        row = conn.execute("SELECT config_json FROM project ORDER BY id LIMIT 1").fetchone()
+        dados = json.loads(row[0]) if row and row[0] else None
+    except (sqlite3.Error, ValueError, TypeError):
+        return None
+    if not isinstance(dados, dict):
+        return None
+    campos = ProjectConfig.__dataclass_fields__
+    return tuple(dados.get(nome, campos[nome].default) for nome in _HASHED_OPTIONS)
+
+
 def _extra_hash(conn: sqlite3.Connection) -> str:
-    """O que muda os relatórios sem mudar as três contagens: a situação de
-    cada arquivo e o caminho e o conteúdo das cópias."""
+    """O que muda os relatórios sem mudar as três contagens: o caminho, a
+    situação e o conteúdo de cada arquivo (cópias e originais) e as opções
+    que mudam a saída (plano 3.7), lidas da configuração gravada: é ela
+    que a tela Instruções muda, e as duas pontas leem a mesma."""
+    opcoes = _stored_options(conn)
     digest = hashlib.sha256()
-    for row in conn.execute("SELECT status, COUNT(*) FROM file GROUP BY status ORDER BY status"):
-        digest.update(f"s|{row[0]}|{row[1]}\n".encode("utf-8"))
     for row in conn.execute(
-        "SELECT relative_path, sha256 FROM file WHERE status = ? ORDER BY relative_path", (DUPLICATE,)
+        "SELECT relative_path, status, sha256, group_key FROM file ORDER BY relative_path"
     ):
-        digest.update(f"c|{row[0]}|{row[1]}\n".encode("utf-8"))
+        digest.update(f"f|{row[0]}|{row[1]}|{row[2] or ''}|{row[3] or ''}\n".encode("utf-8"))
+    if opcoes is not None:
+        digest.update(("o|" + "|".join(str(v) for v in opcoes) + "\n").encode("utf-8"))
     return digest.hexdigest()[:16]
 
 
@@ -2026,15 +2107,19 @@ def current_artifact_state(conn: sqlite3.Connection) -> ArtifactState:
 
 
 def record_artifact_state(conn: sqlite3.Connection) -> ArtifactState:
-    """Stores what the files just written describe. One row, replaced."""
+    """Stores what the files just written describe. One row, replaced.
+    `extra_hash` goes as `generated_at|hash`: a version that rewrites the
+    row without the column (2.1.6) leaves a prefix that no longer matches,
+    and the stale hash is ignored instead of compared."""
     state = current_artifact_state(conn)
+    generated_at = _now_iso()
     conn.execute(
         "INSERT INTO artifact_state (id, generated_at, files, windows_done, items, extra_hash)"
         " VALUES (1, ?, ?, ?, ?, ?)"
         " ON CONFLICT(id) DO UPDATE SET generated_at = excluded.generated_at,"
         " files = excluded.files, windows_done = excluded.windows_done,"
         " items = excluded.items, extra_hash = excluded.extra_hash",
-        (_now_iso(), state.files, state.windows_done, state.items, state.extra_hash),
+        (generated_at, state.files, state.windows_done, state.items, f"{generated_at}|{state.extra_hash}"),
     )
     conn.commit()
     return state
@@ -2055,11 +2140,13 @@ def stale_artifacts(conn: sqlite3.Connection) -> ArtifactStaleness | None:
     if recorded is None:
         return None
 
+    gravado = recorded["extra_hash"] or ""
+    prefixo, _, hash_gravado = gravado.rpartition("|")
     was = ArtifactState(
         files=recorded["files"],
         windows_done=recorded["windows_done"],
         items=recorded["items"],
-        extra_hash=recorded["extra_hash"],
+        extra_hash=hash_gravado if prefixo and prefixo == recorded["generated_at"] else None,
     )
     now = current_artifact_state(conn)
     if was == now and (was.extra_hash is None or was.extra_hash == now.extra_hash):
