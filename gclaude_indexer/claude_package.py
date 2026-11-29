@@ -25,6 +25,8 @@ from .output_names import (
     GROUP_INDEX_GLOB,
     GROUP_TIMELINE_GLOB,
     INDEX_FILENAME,
+    LEITURA_FOLDER,
+    LEITURA_MAP_FILENAME,
     NORMS_FILENAME,
     PROJECT_INSTRUCTIONS_FILENAME,
     REVIEW_FILENAME,
@@ -33,9 +35,14 @@ from .output_names import (
     part_filename,
 )
 
-# `normas-citadas.md` só existe quando o acervo tem ato reconhecido;
-# `package_files` leva o que existir.
-ARTIFACT_NAMES = (INDEX_FILENAME, TIMELINE_FILENAME, REVIEW_FILENAME, PROJECT_INSTRUCTIONS_FILENAME, NORMS_FILENAME)
+# `normas-citadas.md` só existe quando o acervo tem ato reconhecido, e
+# `leitura.md` (2.1.7) quando há documento grande; `package_files` leva o
+# que existir. As partes de leitura não entram: o claude.ai as lê pelo
+# conector do Drive.
+ARTIFACT_NAMES = (
+    INDEX_FILENAME, TIMELINE_FILENAME, REVIEW_FILENAME, PROJECT_INSTRUCTIONS_FILENAME, NORMS_FILENAME,
+    LEITURA_MAP_FILENAME,
+)
 
 _GUIDE: dict[str, str] = {
     "pt": """\
@@ -61,7 +68,7 @@ as instruções — mais este guia.
    arquivos `.md` deste pacote: `{index}` (o sumário dos grupos), os
    `{group_index}` de cada grupo (e as partes `{group_index_part}`,
    `{part_suffix}`… quando houver), `{timeline}`, `{review}`,
-   `{instructions}` e, quando houver, `{norms}` — para achar um documento, o Claude lê o
+   `{instructions}` e, quando houver, `{norms}` e `{reading}` — para achar um documento, o Claude lê o
    sumário, escolhe o grupo e abre o índice daquele grupo, usa a
    cronologia para localizar a peça certa e a conferência para saber o
    que ainda está pendente.
@@ -124,8 +131,8 @@ report and the instructions — plus this guide.
 3. In **"Project knowledge"**, upload every `.md` file in this package:
    `{index}` (the summary of groups), one `{group_index}` per group
    (and the parts `{group_index_part}`, `{part_suffix}`… when there are any),
-   `{timeline}`, `{review}`, `{instructions}` and, when there is one,
-   `{norms}` — to find a
+   `{timeline}`, `{review}`, `{instructions}` and, when there are,
+   `{norms}` and `{reading}` — to find a
    document, Claude reads the summary, picks the group and opens that
    group's index, uses the chronology to locate the right piece and the
    coverage report to know what is still pending.
@@ -189,8 +196,8 @@ informe de cobertura y las instrucciones — más esta guía.
 3. En **"Project knowledge"**, suba todos los archivos `.md` de este
    paquete: `{index}` (el resumen de los grupos), los `{group_index}`
    de cada grupo (y las partes `{group_index_part}`, `{part_suffix}`… cuando las
-   haya), `{timeline}`, `{review}`, `{instructions}` y, cuando lo haya,
-   `{norms}` — para
+   haya), `{timeline}`, `{review}`, `{instructions}` y, cuando los haya,
+   `{norms}` y `{reading}` — para
    encontrar un documento, Claude lee el resumen, elige el grupo y abre
    el índice de ese grupo, usa la cronología para ubicar la pieza
    correcta y el informe de cobertura para saber qué sigue pendiente.
@@ -247,6 +254,7 @@ def _guide_names(language: str) -> dict[str, str]:
         "part_suffix": part_filename("", 2),
         "timeline": TIMELINE_FILENAME, "group_timeline": dashed_name(TIMELINE_FILENAME, _GROUP_WORD[language]),
         "review": REVIEW_FILENAME, "norms": NORMS_FILENAME, "instructions": PROJECT_INSTRUCTIONS_FILENAME,
+        "reading": LEITURA_MAP_FILENAME, "reading_folder": LEITURA_FOLDER,
     }
 
 

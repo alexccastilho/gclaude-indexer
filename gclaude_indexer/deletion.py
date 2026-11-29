@@ -37,6 +37,7 @@ from .output_names import (
     PROJECT_INSTRUCTIONS_FILENAME,
     REVIEW_FILENAME,
     REVIEW_FULL_FILENAME,
+    LEITURA_MAP_FILENAME,
     SEARCH_LAUNCHER_FILENAME,
     TIMELINE_FILENAME,
 )
@@ -50,6 +51,7 @@ GENERATED_FILES = (
     PROJECT_DB_NAME, *PROJECT_DB_SIDECARS,
     LOCK_FILE_NAME, RAW_ITEMS_FILE_NAME,
     INDEX_FILENAME, GROUP_INDEX_GLOB, TIMELINE_FILENAME, REVIEW_FILENAME, REVIEW_FULL_FILENAME,
+    LEITURA_MAP_FILENAME,
     # Fase 31: a legislação do Planalto e a cronologia por grupo. Sem
     # estes, "excluir com os arquivos" deixava a pasta de saída de pé.
     # Fase 38: `legislacao-*.md` fica só para apagar o que versões antigas
@@ -86,6 +88,11 @@ def delete_project(entry: CatalogEntry, delete_files: bool) -> DeletionResult:
         path = folder / name
         if path.is_dir() and not path.is_symlink():
             shutil.rmtree(path, ignore_errors=True)
+    # 2.1.7: as partes de leitura. Só o que o programa grava (as partes, o
+    # marcador e as pastas que ficarem vazias); nada de fora dela.
+    from .reading_parts import remove_reading
+
+    remove_reading(folder)
     # The intermediates this machine kept for the project.
     local = workdir.work_folder(folder)
     if local.is_dir() and not local.is_symlink():

@@ -96,6 +96,13 @@ class ConfigError(Exception):
         )
 
 
+# 2.1.7: o tamanho de cada parte de leitura (`reading_parts`). Abaixo do
+# piso, um documento grande viraria centenas de partes; acima do teto, a
+# parte não caberia na resposta do conector do Drive.
+READING_PART_CHARS_MIN = 10_000
+READING_PART_CHARS_MAX = 1_000_000
+
+
 @dataclass
 class ProjectConfig:
     name: str
@@ -126,6 +133,11 @@ class ProjectConfig:
     # próprio, em vez de inflar o `timeline.md` (num acervo grande, quase
     # todas as linhas podem vir de um único grupo).
     timeline_split_items: int = 2000
+    # 2.1.7: o texto inteiro dos documentos grandes em partes de leitura
+    # (`reading_parts`), para o claude.ai ler pelo conector do Drive. Ligado
+    # em todo projeto, novo ou antigo.
+    reading_parts: bool = True
+    reading_part_chars: int = 100_000
 
 
 def _validate(config: ProjectConfig, *, check_source: bool) -> list[ConfigErrorMessage]:
@@ -197,6 +209,12 @@ def _validate(config: ProjectConfig, *, check_source: bool) -> list[ConfigErrorM
 
     if config.pages_per_window <= 0:
         errors.append(ConfigErrorMessage("config_error.pages_per_window_positive"))
+
+    if not READING_PART_CHARS_MIN <= config.reading_part_chars <= READING_PART_CHARS_MAX:
+        errors.append(ConfigErrorMessage(
+            "config_error.reading_part_chars_range",
+            {"value": config.reading_part_chars, "min": READING_PART_CHARS_MIN, "max": READING_PART_CHARS_MAX},
+        ))
 
     if config.overlap < 0 or (
         config.pages_per_window > 0 and config.overlap >= config.pages_per_window

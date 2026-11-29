@@ -59,7 +59,7 @@ from .db import connect
 from .deletion import GENERATED_FILES, SHARED_FILES
 from .lock import LOCK_FILE_NAME, machine_identity, read_lock
 from .managed_block import BACKUP_SUFFIX, without_managed_block
-from .output_names import PROJECT_DB_JOURNAL, PROJECT_DB_SIDECARS
+from .output_names import LEITURA_FOLDER, PROJECT_DB_JOURNAL, PROJECT_DB_SIDECARS
 from .events import LOG_FILE_NAME, LOG_FOLDER_NAME, record_event
 from .project import load_project
 from .windows_prep import LEGACY_WINDOW_FILE
@@ -76,7 +76,8 @@ JOURNAL_VERSION = 1
 # ainda em `'converted'`. Perdê-lo obrigaria a refazer OCR — ou deixaria
 # esses arquivos como falha. Fica no mesmo lugar relativo, e
 # `workdir.intermediate_path` continua a achá-lo.
-CARRIED_FOLDERS = (workdir.CONVERTED_FOLDER, LOG_FOLDER_NAME)
+# 2.1.7: `leitura/`, as partes de leitura, só com o que o programa grava.
+CARRIED_FOLDERS = (workdir.CONVERTED_FOLDER, LOG_FOLDER_NAME, LEITURA_FOLDER)
 CARRIED_FILES = tuple(GENERATED_FILES) + (paths.OUTPUT_MARKER_NAME,)
 # Arquivos de instruções: têm o bloco gerado e, às vezes, texto do usuário
 # (`managed_block.py`). Com a pasta toda nossa, vão junto; numa pasta com
@@ -252,6 +253,27 @@ def _instruction_is_ours(path: Path) -> bool:
     return not without_managed_block(text).strip()
 
 
+def _reading_folder_is_ours(folder: Path) -> bool:
+    """`leitura/`: o marcador e, um nível abaixo, só partes de leitura."""
+    from .reading_parts import FOLDER_MARKER, is_part_name
+
+    with os.scandir(folder) as entries:
+        for entry in entries:
+            if _is_link(Path(entry.path)):
+                raise RelocationError("relocation.error.link", path=entry.path)
+            if not entry.is_dir(follow_symlinks=False):
+                if entry.name != FOLDER_MARKER:
+                    return False
+                continue
+            with os.scandir(entry.path) as inner:
+                for child in inner:
+                    if _is_link(Path(child.path)):
+                        raise RelocationError("relocation.error.link", path=child.path)
+                    if child.is_dir(follow_symlinks=False) or not is_part_name(child.name):
+                        return False
+    return True
+
+
 def _source_paths(old: Path) -> list[str]:
     """Os caminhos relativos dos documentos do projeto. Lidos só para
     leitura: o banco não é alterado nem criado."""
@@ -285,6 +307,8 @@ def _folder_is_ours(old: Path, folder: Path) -> bool:
                 if entry.is_dir(follow_symlinks=False) or entry.name.lower() != LOG_FILE_NAME:
                     return False
         return True
+    if name == os.path.normcase(LEITURA_FOLDER):
+        return _reading_folder_is_ours(folder)
     # Os nomes que `workdir` grava para os documentos do projeto
     # (`<documento>.pdf`, `.<ext>.pdf`, `.raw.pdf`, `.txt`, `.<ext>.txt` e as
     # pastas `<documento>/anexos` e `<documento>/midia`).

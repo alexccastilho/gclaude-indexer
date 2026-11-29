@@ -713,6 +713,17 @@ def _apply(
     # lock can be reused as the text of a freshly created window with the
     # same span. The warning below is what makes that visible until the
     # regeneration step stops skipping.
+    # 2.1.7: as partes de leitura de quem saiu ou mudou. A geração seguinte
+    # as refaria, mas até lá o conector leria texto que não vale mais.
+    try:
+        from .reading_parts import remove_parts_of
+
+        remove_parts_of(output_dir, [
+            change.relative_path for change in (*current.removed, *current.changed, *current.generated)
+        ])
+    except OSError:
+        pass
+
     orphans: list[str] = []
     for path in doomed_files:
         try:

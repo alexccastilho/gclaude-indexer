@@ -27,10 +27,11 @@ import posixpath
 import re
 import sqlite3
 import sys
+import unicodedata
 from collections import Counter
 from collections.abc import Callable
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
@@ -55,6 +56,8 @@ from .output_names import (
     PROJECT_INSTRUCTIONS_FILENAME,
     REVIEW_FILENAME,
     REVIEW_FULL_FILENAME,
+    LEITURA_FOLDER,
+    LEITURA_MAP_FILENAME,
     SEARCH_LAUNCHER_FILENAME,
     TIMELINE_FILENAME,
     dashed_name,
@@ -451,10 +454,12 @@ a cada geração de relatórios.
   resumo, arquivo de origem e páginas. Quando o acervo é grande ou tem
   vários grupos, o sumário se divide em `{group_index}`: leia o
   `{index}` primeiro e abra só o do grupo que interessa.
-- `{timeline}` traz as mesmas peças em ordem cronológica.
+- `{timeline}` traz as mesmas peças em ordem cronológica, com o resumo como título curto (o inteiro está no índice do grupo).
 - `{review}` mostra o que ficou de fora ou merece conferência (arquivos
   que falharam, páginas sem texto, lacunas).
 - `{norms}`, quando existe, lista as normas reconhecidas, com link.
+- `leitura.md`, quando existe, lista as partes da pasta `leitura/`, com o
+  texto inteiro de cada documento grande, página a página.
 - Para citar, use o arquivo e as páginas que o índice indica.
 
 ## Como buscar por assunto: `{launcher}`
@@ -491,10 +496,12 @@ every time the reports are generated.
   date, summary, source file and pages. When the collection is large or has
   several groups, the summary is split into `{group_index}`: read
   `{index}` first and open only the group that matters.
-- `{timeline}` has the same items in chronological order.
+- `{timeline}` has the same items in chronological order, with the summary as a short title (the full one is in the group index).
 - `{review}` shows what was left out or deserves a check (files that
   failed, pages without text, gaps).
 - `{norms}`, when it exists, lists the recognized norms, with links.
+- `leitura.md`, when it exists, lists the parts in the `leitura/` folder,
+  with the whole text of each large document, page by page.
 - To cite, use the file and the pages the index gives.
 
 ## How to search by subject: `{launcher}`
@@ -532,10 +539,12 @@ reescriben cada vez que se generan los informes.
   fecha, resumen, archivo de origen y páginas. Cuando la colección es grande
   o tiene varios grupos, el sumario se divide en `{group_index}`: lea
   primero `{index}` y abra solo el del grupo que interesa.
-- `{timeline}` trae las mismas piezas en orden cronológico.
+- `{timeline}` trae las mismas piezas en orden cronológico, con el resumen como título corto (el entero está en el índice del grupo).
 - `{review}` muestra lo que quedó fuera o merece revisión (archivos que
   fallaron, páginas sin texto, lagunas).
 - `{norms}`, cuando existe, lista las normas reconocidas, con enlace.
+- `leitura.md`, cuando existe, lista las partes de la carpeta `leitura/`,
+  con el texto entero de cada documento grande, página a página.
 - Para citar, use el archivo y las páginas que indica el índice.
 
 ## Cómo buscar por tema: `{launcher}`
@@ -821,6 +830,99 @@ def _copy_lines(entradas: list[CopyEntry], t) -> list[str]:
     return linhas
 
 
+# --- leitura.md -------------------------------------------------------
+
+# O que `_generate_all` já gravou nesta geração: as instruções perguntam se
+# o mapa vai existir sem gerar as partes de novo.
+_reading_written: ContextVar[object | None] = ContextVar("reading_written", default=None)
+
+
+def _reading_entries(conn, config: ProjectConfig, language: str):
+    """Grava as partes (`reading_parts.write_parts`) e devolve o resultado;
+    com a leitura desligada, apaga a pasta e o mapa."""
+    from . import reading_parts
+
+    if not config.reading_parts:
+        reading_parts.remove_reading(config.output_folder)
+        return None
+    resultado = reading_parts.write_parts(conn, config, language)
+    if resultado.written:
+        record_event(
+            conn, "import", "info", "log.reading.parts_written", {"count": resultado.written}, language=language,
+        )
+    return resultado
+
+
+def _reading_map_will_exist(conn, config: ProjectConfig, language: str) -> bool:
+    """Dentro de uma geração, pelo que ela gravou; fora (a tela Instruções
+    reescreve só as instruções), pelo mapa que já está na pasta."""
+    previa = _reading_written.get()
+    if previa is not None:
+        return bool(previa.entries)
+    return (Path(config.output_folder) / LEITURA_MAP_FILENAME).is_file()
+
+
+def _page_range(first, last) -> str:
+    from .reading_parts import _marker
+
+    return _marker(first, last)[4:-4]
+
+
+def _compact(numbers: list[int]) -> str:
+    return ", ".join(f"{a}–{b}" if a != b else str(a) for a, b in _group_ranges(numbers)) if numbers else ""
+
+
+def generate_reading_md(conn, config: ProjectConfig, language: str) -> Path | None:
+    """`leitura.md`: o mapa das partes de leitura, no pacote do Claude.
+    Não existe quando nenhum documento precisa de partes (ou a leitura por
+    partes está desligada)."""
+    t = lambda key, **kw: translate(language, key, **kw)  # noqa: E731
+    caminho = Path(config.output_folder) / LEITURA_MAP_FILENAME
+    resultado = _reading_written.get()
+    if resultado is None and config.reading_parts:
+        resultado = _reading_entries(conn, config, language)
+    if not config.reading_parts or resultado is None or not resultado.entries:
+        if caminho.exists():
+            _remove_output(caminho)
+        return None
+    entradas = resultado.entries
+    total_partes = sum(len(e.parts) for e in entradas)
+    linhas = [
+        f"# {t('artifact.reading.title')} — {config.name}", "",
+        t("artifact.reading.intro", folder=LEITURA_FOLDER, timestamp=_now_iso(),
+          documents=len(entradas), parts=total_partes),
+    ]
+    grupo_atual = object()
+    com_partes: dict[str, object] = {}
+    for e in entradas:
+        if e.group != grupo_atual:
+            grupo_atual = e.group
+            linhas += ["", f"## {e.group or '—'}", ""]
+        linhas.append(t("artifact.reading.entry", path=e.path, group=e.group or "—", pages=e.page_count))
+        if e.kind == "parts":
+            com_partes[e.path] = e
+            for parte in e.parts:
+                linhas.append(t(
+                    "artifact.reading.part_row", name=f"{LEITURA_FOLDER}/{e.folder}/{parte.name}",
+                    range=_page_range(parte.first, parte.last),
+                ))
+            if e.no_text_pages:
+                linhas.append(t("artifact.reading.no_text_pages", pages="p. " + _compact(e.no_text_pages)))
+            if e.table_pages:
+                linhas.append(t("artifact.reading.table_pages", pages="p. " + _compact(e.table_pages)))
+        else:
+            linhas.append(t(f"artifact.reading.kind_{e.kind}"))
+    copias = [
+        entrada for grupo in copies_by_group(conn, config).values() for entrada in grupo
+        if entrada.original in com_partes
+    ]
+    if copias:
+        linhas += ["", f"## {t('artifact.reading.copies_title')}", ""]
+        linhas += [t("artifact.reading.copy_row", path=c.path, original=c.original) for c in copias]
+    write_if_changed(caminho, "\n".join(linhas) + "\n")
+    return caminho
+
+
 # --- index.md ---------------------------------------------------------
 
 
@@ -1059,6 +1161,43 @@ def generate_index_md(conn, config: ProjectConfig, language: str) -> list[Path]:
 
 # --- timeline.md -------------------------------------------------------
 
+# 2.1.7: o resumo da cronologia é um título. O resumo inteiro está no
+# índice do grupo; repeti-lo era a maior parte do `timeline.md` num
+# acervo grande.
+TIMELINE_SUMMARY_CHARS = 140
+_TIMELINE_SEPARATORS = (":", "—", "–")
+_SAME_RANGE = re.compile(r"^(\S+ \S+) – \1(?=$| )")
+
+
+def _fold(text: str) -> str:
+    """Sem acento e sem caixa, para comparar o tipo com o começo do resumo."""
+    return "".join(
+        c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c)
+    ).casefold()
+
+
+def timeline_summary(type_: str | None, summary: str | None, limit: int = TIMELINE_SUMMARY_CHARS) -> str | None:
+    """O resumo da peça como título da cronologia: sem o tipo repetido no
+    começo ("Ofício: …" na linha cujo Tipo já é Ofício) e cortado em
+    `limit` caracteres, na última palavra inteira, com "…"."""
+    if not summary:
+        return summary
+    texto = " ".join(summary.split())
+    tipo = (type_ or "").strip()
+    if tipo and len(texto) > len(tipo) and _fold(texto[: len(tipo)]) == _fold(tipo):
+        resto = texto[len(tipo):].lstrip()
+        if resto[:1] in _TIMELINE_SEPARATORS and resto[1:].strip():
+            texto = resto[1:].strip()
+            texto = texto[:1].upper() + texto[1:]
+    if len(texto) <= limit:
+        return texto
+    corte = texto[:limit]
+    espaco = corte.rfind(" ")
+    if espaco >= limit * 2 // 3:
+        corte = corte[:espaco]
+    return corte.rstrip(" ,;:.-—–") + "…"
+
+
 
 def generate_timeline_md(conn, config: ProjectConfig, language: str) -> list[Path]:
     """`timeline.md`, mais um `timeline-<grupo>.md` por grupo grande.
@@ -1081,45 +1220,53 @@ def generate_timeline_md(conn, config: ProjectConfig, language: str) -> list[Pat
         por_grupo[item["group_key"]] = por_grupo.get(item["group_key"], 0) + 1
     grandes = {g for g, n in por_grupo.items() if n > config.timeline_split_items}
 
-    header = (
-        f"| {t('artifact.timeline.table_date')} | {t('artifact.timeline.table_type')} | "
-        f"{t('artifact.timeline.table_reference')} | {t('artifact.timeline.table_group')} | "
-        f"{t('artifact.timeline.table_summary')} |"
-    )
+    def cabecalho(com_grupo: bool) -> list[str]:
+        colunas = ["table_date", "table_type", "table_reference"]
+        if com_grupo:
+            colunas.append("table_group")
+        colunas.append("table_summary")
+        return [
+            "| " + " | ".join(t(f"artifact.timeline.{c}") for c in colunas) + " |",
+            "|" + "---|" * len(colunas),
+        ]
 
-    def linha(item) -> str:
+    def linha(item, com_grupo: bool) -> str:
         origem = physical.get((item["group_key"], item["start_order"]))
         referencia = _range_cell(item, origem, with_file=True)
         if not origem and item["files"]:
             # Sem a coluna Origem, a peça fora do mapa de páginas perderia o
             # arquivo — e a regra da fonte original depende dele.
             referencia = f"{referencia} ({item['files']})"
-        return "| " + " | ".join(
-            _cell(v) for v in (item["date"], item["type"], referencia, item["group_key"], item["summary"])
-        ) + " |"
+        # "f. 7 – f. 7" vira "f. 7" (só na cronologia; o índice fica igual).
+        referencia = _SAME_RANGE.sub(r"\1", referencia)
+        valores = [item["date"], item["type"], referencia]
+        if com_grupo:
+            valores.append(item["group_key"])
+        valores.append(timeline_summary(item["type"], item["summary"]))
+        return "| " + " | ".join(_cell(v) for v in valores) + " |"
 
-    def documento(titulo: str, pecas: list) -> list[str]:
+    def documento(titulo: str, pecas: list, com_grupo: bool) -> list[str]:
         lines = [
             f"# {t('artifact.timeline.title')} — {titulo}",
             "",
             t("artifact.timeline.generated", timestamp=_now_iso(), count=len(pecas)),
         ]
         if pecas:
-            lines += ["", header, "|---|---|---|---|---|"]
-            lines += [linha(item) for item in pecas]
+            lines += ["", t("artifact.timeline.summary_note", limit=TIMELINE_SUMMARY_CHARS), "", *cabecalho(com_grupo)]
+            lines += [linha(item, com_grupo) for item in pecas]
         return lines
 
     saida = Path(config.output_folder)
     usados: set[str] = set()
     extras: list[Path] = []
-    principal_linhas = documento(config.name, [i for i in items if i["group_key"] not in grandes])
+    principal_linhas = documento(config.name, [i for i in items if i["group_key"] not in grandes], True)
     if not items:
         principal_linhas += ["", t("artifact.timeline.empty")]
     for group in sorted(grandes):
         nome = _unique_name(group_timeline_filename(group), group, usados)
         pecas = [i for i in items if i["group_key"] == group]
         caminho = saida / nome
-        write_if_changed(caminho, "\n".join(documento(group, pecas)) + "\n")
+        write_if_changed(caminho, "\n".join(documento(group, pecas, False)) + "\n")
         extras.append(caminho)
         principal_linhas.append(t("artifact.timeline.group_split_row", group=group, count=len(pecas), file=nome))
 
@@ -1319,6 +1466,11 @@ def _review_lines(conn, config: ProjectConfig, language: str, t, cap: _Capped) -
     lines += ["", f"## {t('artifact.review.awaiting_section')}"]
     lines += _review_awaiting_lines(conn, t, cap)
 
+    # 2.1.7: a leitura por partes, para a pessoa saber se o Claude tem o
+    # texto inteiro dos documentos grandes.
+    lines += ["", f"## {t('artifact.review.reading_section')}"]
+    lines.append(_review_reading_line(config, t))
+
     lines += ["", f"## {t('artifact.review.windows_section')}"]
     lines.append(f"- {t('artifact.review.windows_pending')}: {window_counts.get(WINDOW_PENDING, 0)}")
     lines.append(f"- {t('artifact.review.windows_done')}: {window_counts.get(WINDOW_DONE, 0)}")
@@ -1394,6 +1546,25 @@ def _review_lines(conn, config: ProjectConfig, language: str, t, cap: _Capped) -
     lines += ["", f"## {t('artifact.review.errors_section')}"]
     lines += _error_lines(conn, language, t, cap)
     return lines
+
+
+def _review_reading_line(config: ProjectConfig, t) -> str:
+    if not config.reading_parts:
+        return t("artifact.review.reading_off")
+    previa = _reading_written.get()
+    if previa is not None:
+        documentos = len(previa.entries)
+        partes = sum(len(e.parts) for e in previa.entries)
+    else:
+        from .reading_parts import PART_GLOB, reading_root
+
+        raiz = reading_root(config.output_folder)
+        partes = sum(1 for _ in raiz.glob(f"*/{PART_GLOB}")) if raiz.is_dir() else 0
+        documentos = None
+    if not partes and not documentos:
+        return t("artifact.review.reading_none")
+    return t("artifact.review.reading_on", parts=partes, documents=documentos if documentos is not None else "—",
+             map=LEITURA_MAP_FILENAME, folder=LEITURA_FOLDER)
 
 
 def _review_copies_lines(conn, config: ProjectConfig, t, cap: _Capped) -> list[str]:
@@ -1642,6 +1813,15 @@ def project_instructions_sections(
     if atos:
         lines += [t("artifact.project_instructions.legislation_rule", count=atos, norms=named(NORMS_FILENAME)), ""]
 
+    # 2.1.7: a leitura por partes, só quando há mapa.
+    if config.reading_parts and _reading_map_will_exist(conn, config, language):
+        lines += [
+            f"## {t('artifact.project_instructions.reading_section')}",
+            "",
+            t("artifact.project_instructions.reading_rule", map=named(LEITURA_MAP_FILENAME)),
+            "",
+        ]
+
     # 2.1.7: cópias exatas (`duplicate`). Sem esta regra, o Claude não
     # achava no índice do grupo o arquivo que estava ali como cópia e dizia
     # que ele faltava no acervo.
@@ -1805,6 +1985,10 @@ class ArtifactState:
     files: int
     windows_done: int
     items: int
+    # 2.1.7: hash do que as contagens não veem (situação de cada arquivo,
+    # caminho e conteúdo das cópias). `None` num estado gravado antes:
+    # não entra na comparação.
+    extra_hash: str | None = field(default=None, compare=False)
 
 
 @dataclass(frozen=True)
@@ -1816,6 +2000,19 @@ class ArtifactStaleness:
     generated_at: str
 
 
+def _extra_hash(conn: sqlite3.Connection) -> str:
+    """O que muda os relatórios sem mudar as três contagens: a situação de
+    cada arquivo e o caminho e o conteúdo das cópias."""
+    digest = hashlib.sha256()
+    for row in conn.execute("SELECT status, COUNT(*) FROM file GROUP BY status ORDER BY status"):
+        digest.update(f"s|{row[0]}|{row[1]}\n".encode("utf-8"))
+    for row in conn.execute(
+        "SELECT relative_path, sha256 FROM file WHERE status = ? ORDER BY relative_path", (DUPLICATE,)
+    ):
+        digest.update(f"c|{row[0]}|{row[1]}\n".encode("utf-8"))
+    return digest.hexdigest()[:16]
+
+
 def current_artifact_state(conn: sqlite3.Connection) -> ArtifactState:
     """The state a generation run right now would describe."""
     return ArtifactState(
@@ -1824,6 +2021,7 @@ def current_artifact_state(conn: sqlite3.Connection) -> ArtifactState:
             "SELECT COUNT(*) FROM window WHERE status = ?", (WINDOW_DONE,)
         ).fetchone()[0],
         items=conn.execute("SELECT COUNT(*) FROM item").fetchone()[0],
+        extra_hash=_extra_hash(conn),
     )
 
 
@@ -1831,12 +2029,12 @@ def record_artifact_state(conn: sqlite3.Connection) -> ArtifactState:
     """Stores what the files just written describe. One row, replaced."""
     state = current_artifact_state(conn)
     conn.execute(
-        "INSERT INTO artifact_state (id, generated_at, files, windows_done, items)"
-        " VALUES (1, ?, ?, ?, ?)"
+        "INSERT INTO artifact_state (id, generated_at, files, windows_done, items, extra_hash)"
+        " VALUES (1, ?, ?, ?, ?, ?)"
         " ON CONFLICT(id) DO UPDATE SET generated_at = excluded.generated_at,"
         " files = excluded.files, windows_done = excluded.windows_done,"
-        " items = excluded.items",
-        (_now_iso(), state.files, state.windows_done, state.items),
+        " items = excluded.items, extra_hash = excluded.extra_hash",
+        (_now_iso(), state.files, state.windows_done, state.items, state.extra_hash),
     )
     conn.commit()
     return state
@@ -1852,7 +2050,7 @@ def stale_artifacts(conn: sqlite3.Connection) -> ArtifactStaleness | None:
     version records the state, and every one after it is checked.
     """
     recorded = conn.execute(
-        "SELECT generated_at, files, windows_done, items FROM artifact_state WHERE id = 1"
+        "SELECT generated_at, files, windows_done, items, extra_hash FROM artifact_state WHERE id = 1"
     ).fetchone()
     if recorded is None:
         return None
@@ -1861,9 +2059,10 @@ def stale_artifacts(conn: sqlite3.Connection) -> ArtifactStaleness | None:
         files=recorded["files"],
         windows_done=recorded["windows_done"],
         items=recorded["items"],
+        extra_hash=recorded["extra_hash"],
     )
     now = current_artifact_state(conn)
-    if was == now:
+    if was == now and (was.extra_hash is None or was.extra_hash == now.extra_hash):
         return None
 
     return ArtifactStaleness(recorded=was, current=now, generated_at=recorded["generated_at"])
@@ -1881,6 +2080,7 @@ def generate_all_artifacts(
     token = _changed_files.set(changed)
     removed_token = _removed_files.set(removed)
     reads_token = _generation_reads.set({})
+    reading_token = _reading_written.set(None)
     cancelled = False
     written: dict[str, Path] = {}
     try:
@@ -1891,6 +2091,7 @@ def generate_all_artifacts(
         _changed_files.reset(token)
         _removed_files.reset(removed_token)
         _generation_reads.reset(reads_token)
+        _reading_written.reset(reading_token)
     # Which files this generation actually changed — the ones to send
     # to the Claude Project again. The others are byte for byte what was
     # already there.
@@ -1919,16 +2120,23 @@ def _generate_all(conn, config: ProjectConfig, language: str, should_stop=None) 
     checkpoint(should_stop)
     timelines = generate_timeline_md(conn, config, language)
     checkpoint(should_stop)
+    # 2.1.7: as partes antes das instruções, que só falam delas quando o
+    # mapa existe.
+    _reading_written.set(_reading_entries(conn, config, language))
     written = {
         "index": indices[0],
         "timeline": timelines[0],
         "review": generate_review_md(conn, config, language),
-        "project_instructions": generate_project_instructions_md(conn, config, language),
     }
+    written["project_instructions"] = generate_project_instructions_md(conn, config, language)
     checkpoint(should_stop)
     normas = generate_cited_norms_md(conn, config, language)
     if normas:
         written["norms"] = normas
+    checkpoint(should_stop)
+    leitura = generate_reading_md(conn, config, language)
+    if leitura:
+        written["reading"] = leitura
     written["search_launcher"] = generate_search_launcher(config)
     written["claude_md"] = generate_claude_md(config, language)
     for extra in indices[1:]:

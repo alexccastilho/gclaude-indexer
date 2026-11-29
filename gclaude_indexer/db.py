@@ -401,6 +401,7 @@ def init_schema(conn: sqlite3.Connection) -> None:
     _ensure_file_language_columns(conn)
     _ensure_fulltext_trigram_table(conn)
     _ensure_trigram_filter_revision(conn)
+    _ensure_artifact_state_extra_hash(conn)
     conn.commit()
 
 
@@ -455,6 +456,15 @@ def _ensure_window_group_key_index(conn: sqlite3.Connection) -> None:
     columns = {row[1] for row in conn.execute("PRAGMA table_info(window)").fetchall()}
     if "group_key" in columns:
         conn.execute("CREATE INDEX IF NOT EXISTS idx_window_group_key ON window(group_key)")
+
+
+def _ensure_artifact_state_extra_hash(conn: sqlite3.Connection) -> None:
+    """2.1.7: `artifact_state.extra_hash`, o que as três contagens não
+    veem (o caminho de uma cópia, a situação de cada arquivo). Estado
+    gravado antes fica com NULL e não é comparado."""
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(artifact_state)").fetchall()}
+    if columns and "extra_hash" not in columns:
+        conn.execute("ALTER TABLE artifact_state ADD COLUMN extra_hash TEXT")
 
 
 def _ensure_fulltext_file_range_columns(conn: sqlite3.Connection) -> None:

@@ -25,6 +25,7 @@ from ..instructions_dedup import apply as dedup_apply, block_pointer
 from ..managed_block import BACKUP_SUFFIX, generated_part, replace_user_part, user_part
 from ..output_names import PROJECT_INSTRUCTIONS_FILENAME
 from ..project import save_project_config
+from ..reading_parts import remove_reading
 from .i18n import translate
 from .notices import _dedup_kept, _dedup_report
 from .operations import _operation_busy_response
@@ -193,6 +194,40 @@ def _instructions_save_body(request: Request, project_id: int, form):
             entry, config, language, message=translate(language, "instructions.unchanged"),
             user_text=pasted if pasted.strip() else None,
         ))
+
+
+@router.post("/projects/{project_id}/instructions/reading", response_class=HTMLResponse)
+async def instructions_reading_save(request: Request, project_id: int):
+    form = await request.form()
+    return await run_in_threadpool(_instructions_reading_body, request, project_id, form)
+
+
+def _instructions_reading_body(request: Request, project_id: int, form):
+    """2.1.7: liga ou desliga a leitura por partes. Desligar apaga as partes
+    e o mapa na hora; ligar só grava a opção, e as partes saem na próxima
+    geração dos relatórios (gerá-las aqui seguraria a tela)."""
+    language = _request_language(request)
+    wanted = str(form.get("reading_parts", "")) == "on"
+    with _generation_slot(project_id, "instructions.reading.save") as claimed:
+        if not claimed:
+            return _operation_busy_response(request, project_id)
+        with _open_project(project_id) as (entry, config, conn):
+            if wanted != config.reading_parts:
+                config.reading_parts = wanted
+                save_project_config(conn, config)
+                if not wanted:
+                    remove_reading(config.output_folder)
+                if (Path(config.output_folder) / PROJECT_INSTRUCTIONS_FILENAME).exists():
+                    generate_project_instructions_md(conn, config, language)
+                record_event(
+                    conn, "instructions", "info",
+                    "log.instructions.reading_on" if wanted else "log.instructions.reading_off", {},
+                    language=language,
+                )
+            return render(request, "instructions.html", _instructions_context(
+                entry, config, language, conn=conn, saved=True,
+                message=translate(language, "instructions.reading.saved_on" if wanted else "instructions.reading.saved_off"),
+            ))
 
 
 @router.post("/projects/{project_id}/instructions/extra-rules", response_class=HTMLResponse)

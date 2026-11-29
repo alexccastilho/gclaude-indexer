@@ -55,7 +55,7 @@ from dataclasses import dataclass, field
 
 from .i18n import AVAILABLE_LANGUAGES, translate
 from .managed_block import DEFAULT_ROLE, SOURCE_OF_TRUTH_RULE
-from .output_names import INDEX_FILENAME, NORMS_FILENAME, REVIEW_FILENAME, TIMELINE_FILENAME
+from .output_names import INDEX_FILENAME, LEITURA_MAP_FILENAME, NORMS_FILENAME, REVIEW_FILENAME, TIMELINE_FILENAME
 
 _HEADING_KEYS = (
     "artifact.project_instructions.title",
@@ -66,6 +66,7 @@ _HEADING_KEYS = (
     "artifact.project_instructions.locate_section",
     "artifact.project_instructions.columns_section",
     "artifact.project_instructions.extra_rules_section",
+    "artifact.project_instructions.reading_section",
 )
 _BODY_KEYS = (
     "artifact.project_instructions.collection_intro",
@@ -80,6 +81,7 @@ _BODY_KEYS = (
     "artifact.project_instructions.struck_text_rule",
     "artifact.project_instructions.legislation_rule",
     "artifact.project_instructions.copies_rule",
+    "artifact.project_instructions.reading_rule",
     "artifact.project_instructions.extra_rules_missing",
 )
 # Templates with a number recalculated on every run.
@@ -91,6 +93,7 @@ _VOLATILE_KEYS = (
 _DEFAULTS = {
     "index_file": INDEX_FILENAME, "timeline_file": TIMELINE_FILENAME, "review_file": REVIEW_FILENAME,
     "norms": NORMS_FILENAME, "prefix": "", "total_items": 1, "total_files": 1, "count": 1,
+    "map": LEITURA_MAP_FILENAME,
 }
 
 COPY_SHARE = 0.8
@@ -111,7 +114,7 @@ def _with_group_part(name: str) -> str:
 _ARTIFACT_WORDS = re.compile(
     "|".join((
         _with_group_part(INDEX_FILENAME), _with_group_part(TIMELINE_FILENAME),
-        re.escape(REVIEW_FILENAME), re.escape(NORMS_FILENAME),
+        re.escape(REVIEW_FILENAME), re.escape(NORMS_FILENAME), re.escape(LEITURA_MAP_FILENAME),
     )),
     re.IGNORECASE,
 )

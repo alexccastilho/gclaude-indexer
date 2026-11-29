@@ -74,6 +74,12 @@
   <p><button type="submit" class="button-primary">{{ m.icon('check') }} {{ t('instructions.extra_rules.save') }}</button></p>
 </form>
 
+<form method="post" action="/projects/{{ project.id }}/instructions/reading" class="card">
+  <label><input type="checkbox" name="reading_parts"{{ ' checked' if config.reading_parts else '' }}> {{ t('instructions.reading.label') }}</label>
+  <p class="help">{{ t('instructions.reading.help') }}</p>
+  <p><button type="submit" class="button-primary">{{ m.icon('check') }} {{ t('instructions.reading.save') }}</button></p>
+</form>
+
 {% if generated %}
 <details class="card">
   <summary>{{ t('instructions.generated_title') }}</summary>

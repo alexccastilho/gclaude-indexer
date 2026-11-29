@@ -32,6 +32,11 @@ REVIEW_FILENAME = "review.md"
 # 2.1.7: a conferência inteira, quando uma lista do `review.md` passa do
 # teto. Fica na pasta, fora do pacote do Claude.
 REVIEW_FULL_FILENAME = "review-completo.md"
+# 2.1.7: o texto inteiro dos documentos grandes, em partes que o claude.ai
+# lê pelo conector do Drive (`reading_parts`). A pasta fica fora do pacote;
+# o mapa vai nele.
+LEITURA_FOLDER = "leitura"
+LEITURA_MAP_FILENAME = "leitura.md"
 PROJECT_INSTRUCTIONS_FILENAME = "project_instructions.md"
 # Fase 38: uma linha por norma federal reconhecida no acervo, com link.
 # Substitui o `legislacao-<grupo>.md` (dezenas de MB num acervo grande,
@@ -104,4 +109,5 @@ COMBINED_STALE_PATTERNS = (
     prefixed_name("*", f"{TIMELINE_FILENAME.removesuffix(_MD)}*{_MD}"),
     prefixed_name("*", REVIEW_FILENAME),
     prefixed_name("*", NORMS_FILENAME),
+    prefixed_name("*", LEITURA_MAP_FILENAME),
 )
