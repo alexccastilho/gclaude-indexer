@@ -374,9 +374,9 @@ def start_server(host: str = "127.0.0.1", port: int = 8000) -> None:
     state.SERVER_PORT = int(port)
 
     # The system may already be open. That is the ordinary case for the
-    # second shortcut — "GClaude Indexer (CPU sensor)" — which someone
-    # clicks precisely because the first one is running and shows no CPU
-    # temperature.
+    # CPU-sensor shortcut (the only one since 2.1.7), clicked again while
+    # the system is running, or clicked after the program was opened some
+    # other way and shows no CPU temperature.
     #
     # What used to happen: this process asked for the helper, bound to
     # port 8000, lost to the server already there, and died with

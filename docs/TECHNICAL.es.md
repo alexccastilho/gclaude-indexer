@@ -79,7 +79,7 @@ powershell -ExecutionPolicy Bypass -File install.ps1
 
 Windows puede mostrar "Windows protegió su PC" la primera vez que usted ejecuta un script descargado de internet. La opción `-ExecutionPolicy Bypass` ejecuta solo este script, sin cambiar ninguna configuración permanente. El instalador muestra el progreso y pregunta antes de instalar cualquier cosa (Tesseract, Ghostscript y, opcionalmente, Ollama y el modelo, que es una descarga grande). Si un paso falla, muestra el comando manual. La primera ejecución lleva varios minutos, la mayor parte descargando paquetes.
 
-**5. Acepte el acceso directo en el escritorio**, si quiere. Un segundo acceso directo, opcional, "GClaude Indexer (CPU sensor)", pide administrador cada vez que se abre, solo para el lector de sensores (vea la sección siguiente). Se puede cambiar de opinión después con `install.ps1 -CpuSensorShortcut`.
+**5. Acepte el acceso directo en el escritorio**, si quiere. Desde la 2.1.7 hay un solo acceso directo, "GClaude Indexer", y lee los sensores de la CPU: pide administrador cada vez que se abre, solo para el lector de sensores (vea la sección siguiente). Responder No abre el programa sin la temperatura y el consumo de la CPU.
 
 ## Uso diario
 
@@ -119,7 +119,7 @@ Un valor que usted mismo haya cambiado se respeta y se dice en la consola; el de
 
 ## Los sensores de la CPU y los ventiladores
 
-Temperatura, consumo y rotación del ventilador de la CPU solo se pueden leer con privilegio de administrador: el ventilador está en el chip SuperIO de la placa madre, que Windows solo expone a un driver de kernel. Hay dos maneras de pedirlo, ambas opcionales. El botón **Leer sensores de la CPU y ventiladores**, en la pantalla Ejecución, lo pide bajo demanda, cuantas veces usted quiera, y explica en una línea lo que Windows va a preguntar. El acceso directo "GClaude Indexer (CPU sensor)" lo pide solo cada vez que usted abre el programa. Lo que sube con privilegio no es el programa: es un proceso auxiliar pequeño, cuya única función es leer los sensores y devolver los números. El servidor, la indexación y sus documentos corren sin privilegio, y el auxiliar se cierra junto con el programa.
+Temperatura, consumo y rotación del ventilador de la CPU solo se pueden leer con privilegio de administrador: el ventilador está en el chip SuperIO de la placa madre, que Windows solo expone a un driver de kernel. Hay dos maneras de pedirlo, ambas opcionales. El botón **Leer sensores de la CPU y ventiladores**, en la pantalla Ejecución, lo pide bajo demanda, cuantas veces usted quiera, y explica en una línea lo que Windows va a preguntar. El acceso directo "GClaude Indexer" lo pide solo cada vez que usted abre el programa. Lo que sube con privilegio no es el programa: es un proceso auxiliar pequeño, cuya única función es leer los sensores y devolver los números. El servidor, la indexación y sus documentos corren sin privilegio, y el auxiliar se cierra junto con el programa.
 
 Responder **No** es seguro y no cuesta nada: el programa abre como con el acceso directo común, mostrando temperatura, consumo, frecuencia, VRAM usada y el modelo cargado en la GPU, y "requiere administrador, haga clic en Leer sensores" en la temperatura, el consumo y el ventilador de la CPU. Nada falla y el botón sigue disponible.
 

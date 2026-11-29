@@ -79,7 +79,7 @@ powershell -ExecutionPolicy Bypass -File install.ps1
 
 Windows may show "Windows protected your PC" the first time you run a script downloaded from the internet. The `-ExecutionPolicy Bypass` option runs only this script, without changing any permanent setting. The installer shows progress and asks before installing anything (Tesseract, Ghostscript and, optionally, Ollama and the model, which is a large download). If a step fails, it shows the manual command. The first run takes several minutes, mostly downloading packages.
 
-**5. Accept the desktop shortcut**, if you want it. A second, optional shortcut, "GClaude Indexer (CPU sensor)", asks for administrator every time it opens, only for the sensor reader (see the next section). You can change your mind later with `install.ps1 -CpuSensorShortcut`.
+**5. Accept the desktop shortcut**, if you want it. Since 2.1.7 there is a single shortcut, "GClaude Indexer", and it reads the CPU sensors: it asks for administrator every time it opens, only for the sensor reader (see the next section). Saying No opens the program without CPU temperature and power.
 
 ## Running day to day
 
@@ -119,7 +119,7 @@ A value you changed yourself is respected and said on the console; the uninstall
 
 ## The CPU sensors and the fans
 
-CPU temperature, power and fan speed can only be read with administrator privilege: the fan sits on the motherboard's SuperIO chip, which Windows exposes only to a kernel driver. There are two ways to ask, both optional. The **Read CPU sensors and fans** button, on the Run screen, asks on demand, as many times as you want, and explains in one line what Windows is going to ask. The "GClaude Indexer (CPU sensor)" shortcut asks by itself every time you open the program. What runs with privilege is not the program: it is a small helper process whose only job is to read the sensors and return the numbers. The server, the indexing and your documents run without privilege, and the helper closes with the program.
+CPU temperature, power and fan speed can only be read with administrator privilege: the fan sits on the motherboard's SuperIO chip, which Windows exposes only to a kernel driver. There are two ways to ask, both optional. The **Read CPU sensors and fans** button, on the Run screen, asks on demand, as many times as you want, and explains in one line what Windows is going to ask. The "GClaude Indexer" shortcut asks by itself every time you open the program. What runs with privilege is not the program: it is a small helper process whose only job is to read the sensors and return the numbers. The server, the indexing and your documents run without privilege, and the helper closes with the program.
 
 Answering **No** is safe and costs nothing: the program opens as through the ordinary shortcut, showing temperature, power, frequency, VRAM in use and the model loaded on the GPU, and "requires administrator, click Read sensors" for CPU temperature, power and fan. Nothing fails and the button stays available.
 

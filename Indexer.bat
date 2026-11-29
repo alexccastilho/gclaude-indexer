@@ -17,8 +17,8 @@ rem Optional (phase 15, task 3): "--cpu-sensor" asks the server to start the
 rem elevated sensor helper, which is the only way to read CPU temperature
 rem and power draw (LibreHardwareMonitor needs a kernel driver for those).
 rem Without the flag nothing is elevated and nothing is asked -- this is the
-rem default, and the desktop shortcut created by install.ps1 does not pass
-rem it. The second shortcut, "GClaude Indexer (CPU sensor)", does.
+rem default when Indexer.bat is run by hand. Since 2.1.7 the one shortcut
+rem the installers create, "GClaude Indexer", always passes it.
 rem
 rem The flag does NOT elevate this script or the server: it only sets the
 rem variable that makes the (unprivileged) server spawn one small

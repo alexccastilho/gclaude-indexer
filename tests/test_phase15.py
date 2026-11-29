@@ -20,7 +20,7 @@ CAMINHO_INSTALAR_PS1 = RAIZ / "install.ps1"
 CAMINHO_INDEXADOR_BAT = RAIZ / "Indexer.bat"
 CAMINHO_INDEXADOR_VBS = RAIZ / "Indexer.vbs"
 
-NOME_DO_ATALHO = "GClaude Indexer (CPU sensor)"
+NOME_DO_ATALHO = "“GClaude Indexer”"
 
 LEITURA_COMPLETA = {
     "cpu_temp_c": 47.5,
@@ -524,49 +524,49 @@ def _texto_ps1() -> str:
     return CAMINHO_INSTALAR_PS1.read_text(encoding="utf-8-sig")
 
 
-def test_instalador_oferece_o_atalho_do_sensor_perguntando():
+def _bloco_do_atalho(texto: str) -> str:
+    return texto.split("# --- 5. Desktop shortcut")[1].split("# --- 5c.")[0]
+
+
+def test_instalador_cria_um_atalho_so_e_ele_le_o_sensor():
+    """2.1.7, a pedido do usuário: não existe mais atalho sem o sensor de
+    CPU. O único atalho passa --cpu-sensor pelo wscript.exe."""
+    bloco = _bloco_do_atalho(_texto_ps1())
+
+    assert bloco.count("New-DesktopShortcut -TargetPath") == 1
+    assert '$WScriptExe = Join-Path $env:WINDIR "System32\\wscript.exe"' in bloco
+    assert '$CpuSensorArguments = """$IndexerVbsPath"" --cpu-sensor"' in bloco
+    assert "-Arguments $CpuSensorArguments" in bloco
+    assert "Read-Host" not in bloco
+
+
+def test_instalador_apaga_o_segundo_atalho_das_versoes_antigas():
+    bloco = _bloco_do_atalho(_texto_ps1())
+
+    assert '"GClaude Indexer (CPU sensor).lnk"' in bloco
+    assert "Remove-Item -LiteralPath $OldCpuSensorShortcut" in bloco
+
+
+def test_o_atalho_respeita_noshortcut():
+    bloco = _bloco_do_atalho(_texto_ps1())
+
+    assert "if ($NoShortcut) {" in bloco
+    assert "Desktop shortcut not created (-NoShortcut)." in bloco
+    # Nada de atalho fora do else do -NoShortcut.
+    antes = bloco.split("if ($NoShortcut) {")[0]
+    assert "New-DesktopShortcut -TargetPath" not in antes
+
+
+def test_o_atalho_nao_eleva_o_servidor():
+    """O atalho não leva a marca "executar como administrador": quem sobe
+    com privilégio é só o leitor de sensores."""
     texto = _texto_ps1()
+    bloco = _bloco_do_atalho(texto)
 
-    assert "GClaude Indexer (CPU sensor).lnk" in texto
-    assert "wscript.exe" in texto
-    assert "--cpu-sensor" in texto
-    assert 'Read-Host "  Create the ""GClaude Indexer (CPU sensor)"" shortcut too? (Y/N)"' in texto
-
-
-def test_instalador_diz_o_que_se_ganha_e_o_que_se_paga():
-    """Sem isso o usuário aceita sem entender."""
-    texto = _texto_ps1()
-
-    assert "What you gain: CPU temperature and power draw on the Run screen." in texto
-    assert "What you pay:  Windows asks for administrator every time you open it." in texto
-    assert "Only the sensor reader is elevated" in texto
-
-
-def test_o_atalho_do_sensor_respeita_noshortcut():
-    texto = _texto_ps1()
-
-    corpo = texto.split("--- 5b. Optional CPU-sensor shortcut")[1]
-    assert "if (-not $NoShortcut) {" in corpo
-    assert "CPU sensor shortcut not created (-NoShortcut)." in corpo
-
-
-def test_autoinstall_sozinho_nao_arma_um_uac_recorrente():
-    texto = _texto_ps1()
-
-    corpo = texto.split("--- 5b. Optional CPU-sensor shortcut")[1]
-    assert "if ($AutoInstall) {" in corpo
-    assert "-AutoInstall does not create this one" in corpo
+    assert "RunAs" not in bloco
+    assert "for the sensor reader only" in bloco
+    # O parâmetro antigo continua aceito, para linhas de comando antigas.
     assert "[switch]$CpuSensorShortcut," in texto
-
-
-def test_o_atalho_padrao_continua_sem_argumento_nenhum():
-    """Requisito central: o lançador padrão não mudou."""
-    texto = _texto_ps1()
-
-    bloco_padrao = texto.split("# --- 5. Desktop shortcut")[1].split("# --- 5b.")[0]
-    assert "New-DesktopShortcut -TargetPath $IndexerVbsPath -WorkingDirectory $ProjectRoot -IconPath $ShortcutIconPath" in bloco_padrao
-    assert "--cpu-sensor" not in bloco_padrao
-    assert "cpu" not in bloco_padrao.lower().split("$createdshortcutpath")[0]
 
 
 # --- a interface aponta o caminho, nos três idiomas -------------------------

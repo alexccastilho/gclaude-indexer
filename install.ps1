@@ -91,13 +91,15 @@
     does not match is deleted and never installed. Sensors are optional, so
     a download failure only warns — it never aborts the installation.
 
-    At the end, it offers to create a desktop shortcut to `Indexer.bat`,
-    and then offers a second, optional one for the CPU sensor (Phase 15,
-    Task 3). CPU temperature and power draw are the one reading that needs
-    administrator rights, so the second shortcut passes `--cpu-sensor`,
-    which makes the (still unprivileged) server start one small elevated
-    child process that does nothing but read the sensors. The ordinary
-    shortcut is unchanged and asks for nothing. Both obey -NoShortcut.
+    At the end, it creates one desktop shortcut, "GClaude Indexer", and it
+    is the CPU-sensor one (2.1.7, at the user's request: there is no longer
+    a shortcut without the sensor). CPU temperature and power draw are the
+    one reading that needs administrator rights, so the shortcut passes
+    `--cpu-sensor`, which makes the (still unprivileged) server start one
+    small elevated child process that does nothing but read the sensors:
+    Windows asks for administrator at every launch, for that child only.
+    The old second shortcut, "GClaude Indexer (CPU sensor)", is removed if
+    an earlier version left it. -NoShortcut skips all of this.
 
     Every download in this script obeys the same three rules as the sensor
     libraries: an exact pinned version (never "latest"), a URL checked
@@ -115,17 +117,12 @@
     asked about again).
 
 .PARAMETER NoShortcut
-    Do not create the desktop shortcut at the end. Covers both of them —
-    the ordinary one and the optional CPU-sensor one.
+    Do not create the desktop shortcut at the end.
 
 .PARAMETER CpuSensorShortcut
-    Create the "GClaude Indexer (CPU sensor)" shortcut without asking.
-    Exists so an unattended install can still opt in explicitly, because
-    -AutoInstall on its own does *not* create it: everything else
-    -AutoInstall says yes to is a one-off download, while this one arms a
-    Windows administrator prompt on every launch from then on. That is not
-    a decision to make on a user's behalf while they are away from the
-    machine.
+    Kept so older command lines still run; it no longer changes anything.
+    Since 2.1.7 the one shortcut this script creates is always the
+    CPU-sensor one.
 
 .PARAMETER AutoInstall
     Installs everything that is missing without asking (unattended
@@ -3035,86 +3032,37 @@ function New-DesktopShortcut {
 }
 
 Write-Host ""
+# 2.1.7, at the user's request: one shortcut only, and it is the CPU-sensor
+# one. It points to wscript.exe with Indexer.vbs and `--cpu-sensor` (the
+# .vbs decides whether Indexer.bat runs hidden or visible, and forwards the
+# flag). It does NOT carry the "run as administrator" flag and does not
+# elevate the server: the flag makes the still unprivileged server spawn
+# one small administrator child process (`gclaude_indexer.sensor_service`)
+# that reads the sensors. uvicorn, the document parsers, Ghostscript,
+# Tesseract, the Ollama client and every file being indexed stay on an
+# ordinary token. Saying No to the Windows prompt is safe: the system opens
+# as usual, just without CPU temperature and power.
 if ($NoShortcut) {
     Write-Host "Desktop shortcut not created (-NoShortcut)."
 } else {
-    # The shortcut points to Indexer.vbs, not directly to Indexer.bat: it is
-    # the .vbs that decides whether to run Indexer.bat hidden or visible
-    # (visible only the first time, if the installer still needs to run) —
-    # version 1.0, an explicit user request so no console window flashes
-    # when opening the system.
     $IndexerVbsPath = Join-Path $ProjectRoot "Indexer.vbs"
     $ShortcutIconPath = Join-Path $ProjectRoot "logo.ico"
-    $CreatedShortcutPath = New-DesktopShortcut -TargetPath $IndexerVbsPath -WorkingDirectory $ProjectRoot -IconPath $ShortcutIconPath
-    Write-Host "Shortcut created: $CreatedShortcutPath" -ForegroundColor Green
-}
-
-# --- 5b. Optional CPU-sensor shortcut (phase 15, task 3) ---------------------
-#
-# CPU temperature and power draw are the only readings in this system that
-# cannot be taken without administrator rights: LibreHardwareMonitor loads a
-# kernel driver to reach those sensors, and without it every CPU sensor
-# returns 0.0. GPU temperature, power and clock need none of this and are
-# already read by the ordinary shortcut.
-#
-# So this is offered, never imposed. The shortcut above stays exactly as it
-# was, and the system is complete without this one.
-#
-# Note what this shortcut does NOT do: it does not carry the "run as
-# administrator" flag, and it does not elevate the server. It passes
-# `--cpu-sensor` to the same Indexer.vbs, which makes the still
-# unprivileged server spawn one small administrator child process
-# (`gclaude_indexer.sensor_service`) that reads five numbers and writes them
-# to a file. uvicorn, the document parsers, Ghostscript, Tesseract, the
-# Ollama client and every file being indexed stay on an ordinary token —
-# the same reason this installer elevates two operations rather than
-# relaunching itself whole.
-if (-not $NoShortcut) {
-    Write-Host ""
-    Write-Host "Optional: a second shortcut that also reads the CPU sensors." -ForegroundColor Cyan
-    Write-Host "  What you gain: CPU temperature and power draw on the Run screen."
-    Write-Host "                 (GPU temperature, power and clock already work without it.)"
-    Write-Host "  What you pay:  Windows asks for administrator every time you open it."
-    Write-Host "                 Only the sensor reader is elevated; the server, the indexing"
-    Write-Host "                 and your documents keep running without privileges."
-    Write-Host "  Saying No to that prompt is safe: the system opens as usual, just without"
-    Write-Host "                 CPU temperature and power."
-
-    $CpuSensorShortcutName = "GClaude Indexer (CPU sensor).lnk"
     $WScriptExe = Join-Path $env:WINDIR "System32\wscript.exe"
     $CpuSensorArguments = """$IndexerVbsPath"" --cpu-sensor"
-    $ManualCommand = "powershell -ExecutionPolicy Bypass -File install.ps1 -CpuSensorShortcut"
+    $CreatedShortcutPath = New-DesktopShortcut -TargetPath $WScriptExe `
+        -Arguments $CpuSensorArguments `
+        -WorkingDirectory $ProjectRoot `
+        -IconPath $ShortcutIconPath `
+        -Description "GClaude Indexer with the CPU sensor: Windows asks for administrator at launch, for the sensor reader only."
+    Write-Host "Shortcut created: $CreatedShortcutPath" -ForegroundColor Green
+    Write-Host "  Windows asks for administrator when you open it, for the CPU sensor reader only." -ForegroundColor Cyan
 
-    $CreateCpuSensorShortcut = [bool]$CpuSensorShortcut
-    if (-not $CreateCpuSensorShortcut) {
-        if ($AutoInstall) {
-            # -AutoInstall says yes to downloads. It does not say yes to
-            # arming a UAC prompt on every future launch of the system, on
-            # a machine whose owner is not watching. -CpuSensorShortcut is
-            # how an unattended install asks for this on purpose.
-            Write-Host "  skipped (-AutoInstall does not create this one). To create it later:" -ForegroundColor Yellow
-            Write-Host "  $ManualCommand" -ForegroundColor Yellow
-        } else {
-            $answer = Read-Host "  Create the ""GClaude Indexer (CPU sensor)"" shortcut too? (Y/N)"
-            $CreateCpuSensorShortcut = $answer -match '^[SsYy]'
-            if (-not $CreateCpuSensorShortcut) {
-                Write-Host "  skipped. To create it later:" -ForegroundColor Yellow
-                Write-Host "  $ManualCommand" -ForegroundColor Yellow
-            }
-        }
+    # The second shortcut that versions up to 2.1.6 offered.
+    $OldCpuSensorShortcut = Join-Path ([Environment]::GetFolderPath("Desktop")) "GClaude Indexer (CPU sensor).lnk"
+    if (Test-Path -LiteralPath $OldCpuSensorShortcut) {
+        Remove-Item -LiteralPath $OldCpuSensorShortcut -Force -ErrorAction SilentlyContinue
+        Write-Host "Old shortcut removed: $OldCpuSensorShortcut"
     }
-
-    if ($CreateCpuSensorShortcut) {
-        $CreatedCpuSensorPath = New-DesktopShortcut -TargetPath $WScriptExe `
-            -ShortcutName $CpuSensorShortcutName `
-            -Arguments $CpuSensorArguments `
-            -WorkingDirectory $ProjectRoot `
-            -IconPath $ShortcutIconPath `
-            -Description "GClaude Indexer with the CPU sensor: asks for administrator once, for the sensor reader only."
-        Write-Host "Shortcut created: $CreatedCpuSensorPath" -ForegroundColor Green
-    }
-} else {
-    Write-Host "CPU sensor shortcut not created (-NoShortcut)."
 }
 
 # --- 5c. Record where the tools are, so the first run needs no reboot -------

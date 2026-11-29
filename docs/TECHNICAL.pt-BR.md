@@ -79,7 +79,7 @@ powershell -ExecutionPolicy Bypass -File install.ps1
 
 O Windows pode mostrar "O Windows protegeu o computador" na primeira vez que você roda um script baixado da internet. A opção `-ExecutionPolicy Bypass` roda só este script, sem mudar nenhuma configuração permanente. O instalador mostra o progresso e pergunta antes de instalar qualquer coisa (Tesseract, Ghostscript e, opcionalmente, o Ollama e o modelo, que é um download grande). Se um passo falhar, ele mostra o comando manual. A primeira execução leva vários minutos, a maior parte baixando pacotes.
 
-**5. Aceite o atalho na área de trabalho**, se quiser. Um segundo atalho, opcional, "GClaude Indexer (CPU sensor)", pede administrador toda vez que abre, só para o leitor de sensores (veja a seção seguinte). Dá para mudar de ideia depois com `install.ps1 -CpuSensorShortcut`.
+**5. Aceite o atalho na área de trabalho**, se quiser. Desde a 2.1.7 há um atalho só, "GClaude Indexer", e ele lê os sensores da CPU: pede administrador toda vez que abre, só para o leitor de sensores (veja a seção seguinte). Responder Não abre o programa sem a temperatura e o consumo da CPU.
 
 ## Rodando no dia a dia
 
@@ -119,7 +119,7 @@ Um valor que você mesmo tenha mudado é respeitado e dito no console; o desinst
 
 ## Os sensores da CPU e as ventoinhas
 
-Temperatura, consumo e rotação da ventoinha da CPU só podem ser lidos com privilégio de administrador: a ventoinha fica no chip SuperIO da placa-mãe, que o Windows só expõe a um driver de kernel. Há dois jeitos de pedir, ambos opcionais. O botão **Ler sensores da CPU e ventoinhas**, na tela Execução, pede sob demanda, quantas vezes você quiser, e explica numa linha o que o Windows vai perguntar. O atalho "GClaude Indexer (CPU sensor)" pede sozinho toda vez que você abre o programa. O que sobe com privilégio não é o programa: é um processo auxiliar pequeno, cuja única função é ler os sensores e devolver os números. O servidor, a indexação e os seus documentos rodam sem privilégio, e o auxiliar fecha junto com o programa.
+Temperatura, consumo e rotação da ventoinha da CPU só podem ser lidos com privilégio de administrador: a ventoinha fica no chip SuperIO da placa-mãe, que o Windows só expõe a um driver de kernel. Há dois jeitos de pedir, ambos opcionais. O botão **Ler sensores da CPU e ventoinhas**, na tela Execução, pede sob demanda, quantas vezes você quiser, e explica numa linha o que o Windows vai perguntar. O atalho "GClaude Indexer" pede sozinho toda vez que você abre o programa. O que sobe com privilégio não é o programa: é um processo auxiliar pequeno, cuja única função é ler os sensores e devolver os números. O servidor, a indexação e os seus documentos rodam sem privilégio, e o auxiliar fecha junto com o programa.
 
 Responder **Não** é seguro e não custa nada: o programa abre como pelo atalho comum, mostrando temperatura, consumo, frequência, VRAM usada e o modelo carregado na GPU, e "requer administrador, clique em Ler sensores" na temperatura, no consumo e na ventoinha da CPU. Nada falha e o botão continua disponível.
 

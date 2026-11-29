@@ -62,7 +62,6 @@ Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 [CustomMessages]
 brazilianportuguese.OptionalGroup=Opcionais:
 brazilianportuguese.DownloadModel=Baixar agora os modelos de classificação local (cerca de 10 GB)
-brazilianportuguese.CpuSensorShortcut=Criar também o atalho do sensor de CPU
 brazilianportuguese.InstallingDeps=Instalando dependências. Isto pode levar vários minutos.
 brazilianportuguese.KeepCollections=Os acervos que você já indexou NÃO serão apagados, e a sua lista de projetos também não. Os acervos ficam nas pastas de saída que você escolheu, fora da pasta de instalação.
 brazilianportuguese.RemoveDeps=Remover também Tesseract, Ghostscript, Ollama e Python 3.12
@@ -84,12 +83,10 @@ brazilianportuguese.DepOllama=Ollama (classificação com modelo local)
 brazilianportuguese.DepModel=Modelos de classificação, o mais rápido e o de melhor qualidade (cerca de 10 GB)
 brazilianportuguese.DepSensors=Bibliotecas de sensor (temperatura, potência, relógios)
 brazilianportuguese.CpuSensorComment=GClaude Indexer lendo os sensores da CPU: o Windows pede administrador na abertura, só para o leitor de sensores.
-brazilianportuguese.DepCpuSensor=Atalho do sensor de CPU na área de trabalho
 brazilianportuguese.DepPawnIO=Driver PawnIO (temperatura e potência da CPU; o Windows pede administrador)
 
 english.OptionalGroup=Optional:
 english.DownloadModel=Download the local classification models now (about 10 GB)
-english.CpuSensorShortcut=Also create the CPU sensor shortcut
 english.InstallingDeps=Installing dependencies. This can take several minutes.
 english.KeepCollections=Collections you have already indexed will NOT be deleted, and neither will your project list. The collections live in the output folders you chose, outside the installation folder.
 english.RemoveDeps=Also remove Tesseract, Ghostscript, Ollama and Python 3.12
@@ -111,12 +108,10 @@ english.DepOllama=Ollama (classification with a local model)
 english.DepModel=Classification models, the fastest and the best-quality one (about 10 GB)
 english.DepSensors=Sensor libraries (temperature, power, clocks)
 english.CpuSensorComment=GClaude Indexer with the CPU sensor: Windows asks for administrator at launch, for the sensor reader only.
-english.DepCpuSensor=CPU sensor shortcut on the desktop
 english.DepPawnIO=PawnIO driver (CPU temperature and power; Windows asks for administrator)
 
 spanish.OptionalGroup=Opcionales:
 spanish.DownloadModel=Descargar ahora los modelos de clasificación local (unos 10 GB)
-spanish.CpuSensorShortcut=Crear también el acceso directo del sensor de CPU
 spanish.InstallingDeps=Instalando dependencias. Esto puede tardar varios minutos.
 spanish.KeepCollections=Las colecciones que ya indexó NO se eliminarán, ni tampoco su lista de proyectos. Las colecciones están en las carpetas de salida que usted eligió, fuera de la carpeta de instalación.
 spanish.RemoveDeps=Eliminar también Tesseract, Ghostscript, Ollama y Python 3.12
@@ -138,7 +133,6 @@ spanish.DepOllama=Ollama (clasificación con modelo local)
 spanish.DepModel=Modelos de clasificación, el más rápido y el de mejor calidad (unos 10 GB)
 spanish.DepSensors=Bibliotecas de sensor (temperatura, potencia, relojes)
 spanish.CpuSensorComment=GClaude Indexer leyendo los sensores de CPU: Windows pide administrador al abrir, solo para el lector de sensores.
-spanish.DepCpuSensor=Acceso directo del sensor de CPU en el escritorio
 spanish.DepPawnIO=Controlador PawnIO (temperatura y potencia de la CPU; Windows pide administrador)
 
 [Tasks]
@@ -168,29 +162,37 @@ Source: "..\CHANGELOG.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\SECURITY.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\logo.ico"; DestDir: "{app}"; Flags: ignoreversion
 
+[InstallDelete]
+; 2.1.7, at the user's request: one shortcut only. Up to 2.1.6 there were
+; two on the desktop — the ordinary one and "(CPU sensor)". The ordinary
+; one is now the sensor one, so the old second shortcut left by an earlier
+; install is removed here; an upgrade would otherwise keep both.
+Type: files; Name: "{userdesktop}\{#AppName} (CPU sensor).lnk"
+Type: files; Name: "{commondesktop}\{#AppName} (CPU sensor).lnk"
+
 [Icons]
 ; Created here, not by install.ps1 (which is called with -NoShortcut), so
 ; that uninstalling removes them. A shortcut created outside the
 ; installer's control survives as an orphan pointing at a folder that is
 ; no longer there.
-Name: "{group}\{#AppName}"; Filename: "{app}\Indexer.vbs"; IconFilename: "{app}\logo.ico"
-Name: "{autodesktop}\{#AppName}"; Filename: "{app}\Indexer.vbs"; IconFilename: "{app}\logo.ico"; Tasks: desktopicon
-; The CPU-sensor shortcut, which install.ps1 could never create from here:
-; its whole block sits behind `if (-not $NoShortcut)`, and -NoShortcut is
-; what this installer always passes. Ticking the box on the Dependencies
-; page passed -CpuSensorShortcut into a script that had already decided to
-; create no shortcuts, so nothing appeared — while the application told the
-; user to open the shortcut that was not there.
 ;
-; Through wscript.exe rather than the .vbs directly, because this one needs
-; an argument. It does NOT carry the "run as administrator" flag: it passes
-; --cpu-sensor to the same launcher, and the unprivileged server then spawns
-; one small elevated child that reads five numbers. The server, the parsers
-; and the documents stay on an ordinary token.
-Name: "{autodesktop}\{#AppName} (CPU sensor)"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\Indexer.vbs"" --cpu-sensor"; IconFilename: "{app}\logo.ico"; Comment: "{cm:CpuSensorComment}"; Check: CpuSensorShortcutWanted
+; 2.1.7, at the user's request: a single shortcut, and it is the CPU-sensor
+; one — there is no longer a shortcut that opens without the sensor.
+; Through wscript.exe rather than the .vbs directly, because it needs an
+; argument. It does NOT carry the "run as administrator" flag: it passes
+; --cpu-sensor to the launcher, and the unprivileged server then spawns one
+; small elevated child that reads the sensors (Windows asks for
+; administrator for that child). The server, the parsers and the documents
+; stay on an ordinary token. Saying No to the prompt opens the system
+; without CPU temperature and power.
+Name: "{group}\{#AppName}"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\Indexer.vbs"" --cpu-sensor"; WorkingDir: "{app}"; IconFilename: "{app}\logo.ico"; Comment: "{cm:CpuSensorComment}"
+Name: "{autodesktop}\{#AppName}"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\Indexer.vbs"" --cpu-sensor"; WorkingDir: "{app}"; IconFilename: "{app}\logo.ico"; Comment: "{cm:CpuSensorComment}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\Indexer.vbs"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: postinstall nowait skipifsilent shellexec
+; 2.1.7, at the user's request: the "start the program" box at the end opens
+; it the same way as the shortcut, with the CPU sensor, so Windows asks for
+; administrator for the sensor reader right away.
+Filename: "{sys}\wscript.exe"; Parameters: """{app}\Indexer.vbs"" --cpu-sensor"; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: postinstall nowait skipifsilent
 
 [Code]
 const
@@ -201,8 +203,7 @@ const
   DEP_OLLAMA = 2;
   DEP_MODEL = 3;
   DEP_SENSORS = 4;
-  DEP_CPUSENSOR = 5;
-  DEP_PAWNIO = 6;
+  DEP_PAWNIO = 5;
 
 var
   StatusFilePath: String;
@@ -300,25 +301,12 @@ begin
     Result := DepsChoicePage.Values[Index];
 end;
 
-function CpuSensorShortcutWanted(): Boolean;
-begin
-  { Not DependencyWanted: that one answers yes when there is no page,
-    which is right for a download nobody is watching and wrong for this.
-    This shortcut arms a Windows administrator prompt on every future
-    launch, and the default, with nobody to ask, is no. }
-  Result := (DepsChoicePage <> nil) and DepsChoicePage.Values[DEP_CPUSENSOR];
-end;
-
 function BuildScriptArguments(): String;
 var
   Args: String;
 begin
   { -NoShortcut on purpose: the [Icons] section owns the shortcuts so that
     uninstalling removes them. }
-  { No -CpuSensorShortcut here. It would be ignored anyway — the script
-    refuses to create any shortcut under -NoShortcut — and the [Icons]
-    entry above now creates that one, which also means uninstalling
-    removes it. }
   Args := '-AutoInstall -NoShortcut -StatusFile ' + QuoteForPowerShell(StatusFilePath);
   if not DependencyWanted(DEP_MODEL) then
     Args := Args + ' -SkipModelDownload';
@@ -455,7 +443,6 @@ begin
   DepsChoicePage.Add(ExpandConstant('{cm:DepOllama}'));
   DepsChoicePage.Add(ExpandConstant('{cm:DepModel}'));
   DepsChoicePage.Add(ExpandConstant('{cm:DepSensors}'));
-  DepsChoicePage.Add(ExpandConstant('{cm:DepCpuSensor}'));
   DepsChoicePage.Add(ExpandConstant('{cm:DepPawnIO}'));
 
   { Ticked and greyed out rather than hidden. Without OCR and Ghostscript
@@ -470,11 +457,12 @@ begin
   DepsChoicePage.Values[DEP_OLLAMA] := True;
   DepsChoicePage.Values[DEP_SENSORS] := True;
 
-  { 1.5.9, at the user's request: both ticked by default. The size stays
+  { 1.5.9, at the user's request: ticked by default (2.1.7: the CPU-sensor
+    shortcut that used to sit next to it is no longer a choice — the only
+    shortcut is the sensor one). The size stays
     in the label, so the ~10 GB download (2.1.0: both profile models) is still a visible choice; an
     update finds the model already in Ollama and the pull returns at once. }
   DepsChoicePage.Values[DEP_MODEL] := True;
-  DepsChoicePage.Values[DEP_CPUSENSOR] := True;
   { 1.5.10, at the user's request: LibreHardwareMonitor 0.9.6 reads the CPU
     through the PawnIO kernel driver, and without it CPU temperature and
     power stay empty even in the elevated sensor helper. }

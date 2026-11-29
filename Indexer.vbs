@@ -10,7 +10,7 @@
 ' an error or gets to dismiss the .bat file's error pause.
 '
 ' Phase 15, task 3: forwards the optional "--cpu-sensor" flag to the .bat,
-' which is what the second desktop shortcut ("GClaude Indexer (CPU sensor)")
+' which is what the shortcut ("GClaude Indexer"; since 2.1.7 the only one)
 ' passes. Recognised by name and re-emitted as a literal, never
 ' concatenated from what came in: this string ends up on a command line, and
 ' an allow-list of exactly one known flag is the cheapest way to be sure

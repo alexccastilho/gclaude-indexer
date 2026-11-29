@@ -487,40 +487,41 @@ def test_um_formulario_sem_dfm_define_o_que_o_dfm_daria():
 # --- o atalho do sensor de CPU --------------------------------------------
 
 
-def test_o_atalho_do_sensor_e_criado_pelo_instalador_e_nao_pelo_script():
-    """A caixa marcada não criava atalho nenhum, e o aplicativo mandava o
-    usuário abrir pelo atalho que não existia.
-
-    O bloco inteiro do atalho no install.ps1 fica dentro de
-    `if (-not $NoShortcut)`, e -NoShortcut é o que este instalador sempre
-    passa — de propósito, para que a desinstalação consiga remover os
-    atalhos. Passar -CpuSensorShortcut para um script que já decidiu não
-    criar atalho nenhum não podia dar em nada."""
-    iss = ISS.read_text(encoding="utf-8")
-    ps = (RAIZ / "install.ps1").read_text(encoding="utf-8")
-
-    # A premissa que torna a correção necessária, verificada e não suposta.
-    bloco_ps = ps[ps.index("# --- 5b. Optional CPU-sensor shortcut"):]
-    assert "if (-not $NoShortcut) {" in bloco_ps[:2000]
-
-    # E a correção: o atalho passou a ser do instalador.
+def test_o_instalador_cria_um_atalho_so_e_ele_le_o_sensor():
+    """2.1.7, a pedido do usuário: um atalho só, no menu Iniciar e na área de
+    trabalho, e ele é o do sensor de CPU. O instalador continua chamando o
+    install.ps1 com -NoShortcut, para que a desinstalação remova o atalho."""
+    iss = ISS.read_text(encoding="utf-8-sig")
     icones = iss[iss.index("[Icons]"):iss.index("[Run]")]
-    assert "--cpu-sensor" in icones
-    assert "Check: CpuSensorShortcutWanted" in icones
+    entradas = [linha for linha in icones.splitlines() if linha.startswith("Name:")]
+
+    assert len(entradas) == 2
+    for linha in entradas:
+        assert 'Filename: "{sys}\\wscript.exe"' in linha
+        assert '--cpu-sensor' in linha
+        assert "(CPU sensor)" not in linha
+    assert "CpuSensorShortcutWanted" not in iss
+    assert "DEP_CPUSENSOR" not in iss
+    assert "-NoShortcut" in iss
 
 
-def test_o_atalho_do_sensor_nao_aparece_sozinho_numa_instalacao_silenciosa():
-    """Ao contrário das dependências, este não vale o padrão 'sim quando
-    não há quem responda': ele arma um pedido de administrador em toda
-    abertura futura do sistema."""
-    iss = ISS.read_text(encoding="utf-8")
-    inicio = iss.index("function CpuSensorShortcutWanted")
-    bloco = iss[inicio:iss.index("end;", inicio)]
+def test_o_fim_da_instalacao_abre_o_programa_com_o_sensor():
+    iss = ISS.read_text(encoding="utf-8-sig")
+    execucao = iss[iss.index("[Run]"):iss.index("[Code]")]
+    linhas = [linha for linha in execucao.splitlines() if linha.startswith("Filename:")]
 
-    assert "DepsChoicePage <> nil" in bloco
-    # A chamada, não a palavra: o comentário cita DependencyWanted
-    # justamente para dizer por que não a usa.
-    assert "DependencyWanted(" not in bloco
+    assert len(linhas) == 1
+    assert "--cpu-sensor" in linhas[0]
+    assert "postinstall" in linhas[0]
+    assert "skipifsilent" in linhas[0]
+
+
+def test_a_atualizacao_apaga_o_segundo_atalho_antigo():
+    iss = ISS.read_text(encoding="utf-8-sig")
+    apagar = iss[iss.index("[InstallDelete]"):iss.index("[Icons]")]
+
+    assert '"{userdesktop}\\{#AppName} (CPU sensor).lnk"' in apagar
+    assert '"{commondesktop}\\{#AppName} (CPU sensor).lnk"' in apagar
 
 
 # --- o segundo atalho com o sistema já aberto -----------------------------
