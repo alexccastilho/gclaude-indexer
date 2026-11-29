@@ -43,7 +43,8 @@ from .fulltext import remove_file as remove_from_search
 from .workdir import converted_artifact_path
 from .events import record_event
 from .file_status import (
-    CONVERTED, DISCOVERED, DUPLICATE, KEEP_SAME_BYTES, RENUMBER_FROM_INTERMEDIATE, reset_to_discovered,
+    CONVERTED, DISCOVERED, DUPLICATE, KEEP_SAME_BYTES, OUT_OF_INDEX, RENUMBER_FROM_INTERMEDIATE, in_params,
+    reset_to_discovered,
 )
 from . import raw_items
 from .paths import resolve_within
@@ -282,11 +283,20 @@ def _record_removals(conn: sqlite3.Connection, plan: UpdatePlan) -> int:
     return len(plan.removed)
 
 
+def _content_still_held(conn: sqlite3.Connection, sha256: str) -> bool:
+    """Whether a document of the index (not a copy, not ignored) still has
+    these bytes, so its copies have something to lean on (2.1.7)."""
+    marks, values = in_params(OUT_OF_INDEX)
+    return conn.execute(
+        f"SELECT 1 FROM file WHERE sha256 = ? AND status NOT IN ({marks}) LIMIT 1", (sha256, *values)
+    ).fetchone() is not None
+
+
 def _file_row(conn: sqlite3.Connection, relative_path: str) -> sqlite3.Row | None:
     """The columns every branch below needs: the id to write by, and the
     two that say where this file's converted artifact would be."""
     return conn.execute(
-        "SELECT id, extension, needs_ocr, sha256 FROM file WHERE relative_path = ?",
+        "SELECT id, extension, needs_ocr, sha256, status FROM file WHERE relative_path = ?",
         (relative_path,),
     ).fetchone()
 
@@ -614,6 +624,13 @@ def _apply(
             # its row lets the next update see it as the new document it now
             # is; keeping it would silently take the content out of the index
             # while the bytes are still in the folder.
+            # 2.1.7: only when what left was the document the copies leaned
+            # on. Removing one copy released every other copy of the same
+            # content, although the original was still indexed: the next
+            # scan put them back as copies, but the log said they had been
+            # released. Nor while another indexed row still holds the bytes.
+            if row["status"] == DUPLICATE or not row["sha256"] or _content_still_held(conn, row["sha256"]):
+                continue
             for copy in conn.execute(
                 "SELECT id, relative_path FROM file"
                 " WHERE status = ? AND sha256 = ?",
@@ -789,7 +806,10 @@ def _apply(
                 "update",
                 "info",
                 "log.update.duplicate_released",
-                {"count": len(released_copies), "files": ", ".join(sorted(released_copies))},
+                {
+                    "count": len(released_copies), "files": ", ".join(sorted(released_copies)),
+                    "files_list": sorted(released_copies),
+                },
                 language=language,
             )
 

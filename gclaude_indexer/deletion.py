@@ -36,6 +36,7 @@ from .output_names import (
     PROJECT_DB_SIDECARS,
     PROJECT_INSTRUCTIONS_FILENAME,
     REVIEW_FILENAME,
+    REVIEW_FULL_FILENAME,
     SEARCH_LAUNCHER_FILENAME,
     TIMELINE_FILENAME,
 )
@@ -48,7 +49,7 @@ GENERATED_FOLDERS = (workdir.CONVERTED_FOLDER, workdir.BLOCKS_FOLDER, "windows",
 GENERATED_FILES = (
     PROJECT_DB_NAME, *PROJECT_DB_SIDECARS,
     LOCK_FILE_NAME, RAW_ITEMS_FILE_NAME,
-    INDEX_FILENAME, GROUP_INDEX_GLOB, TIMELINE_FILENAME, REVIEW_FILENAME,
+    INDEX_FILENAME, GROUP_INDEX_GLOB, TIMELINE_FILENAME, REVIEW_FILENAME, REVIEW_FULL_FILENAME,
     # Fase 31: a legislação do Planalto e a cronologia por grupo. Sem
     # estes, "excluir com os arquivos" deixava a pasta de saída de pé.
     # Fase 38: `legislacao-*.md` fica só para apagar o que versões antigas

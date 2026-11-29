@@ -22,6 +22,7 @@ through `translate()` (moved to core in this same task, see `i18n.py`).
 from __future__ import annotations
 
 import hashlib
+import json
 import posixpath
 import re
 import sqlite3
@@ -37,7 +38,8 @@ from . import lexml, planalto
 from .config import ProjectConfig
 from .events import event_message, record_event
 from .file_status import (
-    ALL_FILE_STATUSES, CONVERSION_SUCCEEDED, FAILED, SKIPPED, WINDOW_DONE, WINDOW_PENDING, in_params,
+    ALL_FILE_STATUSES, AWAITING_PROCESSING, CONVERSION_SUCCEEDED, DUPLICATE, FAILED, OUT_OF_INDEX, SKIPPED, WINDOW_DONE, WINDOW_PENDING,
+    in_params,
 )
 from .html_text import STRUCK_MARK
 from .i18n import _REFERENCE_LANGUAGE, has_key, translate
@@ -52,6 +54,7 @@ from .output_names import (
     NORMS_FILENAME,
     PROJECT_INSTRUCTIONS_FILENAME,
     REVIEW_FILENAME,
+    REVIEW_FULL_FILENAME,
     SEARCH_LAUNCHER_FILENAME,
     TIMELINE_FILENAME,
     dashed_name,
@@ -96,15 +99,16 @@ def _read_once(name: str, conn, read):
     return reads[key]
 
 
-def _remove_output(path: Path) -> None:
+def _remove_output(path: Path, *, track: bool = True) -> None:
     """Deletes an output file that no longer has a reason to exist, noting
-    it for the report: the user has to take it out of the Claude Project."""
+    it for the report: the user has to take it out of the Claude Project.
+    `track=False`: a file that never goes into the Project (2.1.7)."""
     try:
         path.unlink()
     except OSError:
         return
     removed = _removed_files.get()
-    if removed is not None:
+    if removed is not None and track:
         removed.append(path.name)
 
 
@@ -112,10 +116,11 @@ def _without_stamps(text: str) -> str:
     return _TIMESTAMP.sub("", text)
 
 
-def write_if_changed(path: Path, text: str, *, newline: str | None = None) -> bool:
+def write_if_changed(path: Path, text: str, *, newline: str | None = None, track: bool = True) -> bool:
     """Writes `text` to `path` unless the file already says the same,
     generation stamps aside. Returns whether it wrote; a write is noted for
-    `generate_all_artifacts`' report of what changed."""
+    `generate_all_artifacts`' report of what changed, unless `track=False`
+    (a file that stays out of the Claude Project)."""
     try:
         with path.open(encoding="utf-8", newline=newline) as handle:
             if _without_stamps(handle.read()) == _without_stamps(text):
@@ -124,7 +129,7 @@ def write_if_changed(path: Path, text: str, *, newline: str | None = None) -> bo
         pass
     path.write_text(text, encoding="utf-8", newline=newline)
     changed = _changed_files.get()
-    if changed is not None:
+    if changed is not None and track:
         changed.append(path)
     return True
 
@@ -138,7 +143,7 @@ def _items(conn):
 def _cell(value) -> str:
     if value is None or value == "":
         return "—"
-    return str(value).replace("|", "\\|").replace("\n", " ")
+    return re.sub(r"\r\n|\r|\n", " ", str(value)).replace("|", "\\|")
 
 
 # As peças do motor do leitor do Planalto (`planalto.ENGINE`), reconhecidas
@@ -700,6 +705,122 @@ def _read_physical_pages(conn) -> dict[tuple[str, int], tuple[str, int]]:
     return mapa
 
 
+@dataclass(frozen=True)
+class CopyEntry:
+    """Uma cópia exata (`duplicate`) e o documento em que ela se apoia.
+
+    `group` é o grupo da cópia pela mesma regra da varredura
+    (`derive_group_key`): a linha da cópia não guarda grupo nem folhas. O
+    original é o arquivo de mesmo conteúdo que está no índice; sem ele
+    (o original saiu e a cópia espera a próxima atualização), os campos
+    do original ficam vazios."""
+    path: str
+    group: str | None
+    original: str | None = None
+    original_group: str | None = None
+    original_status: str | None = None
+    sheets: str = "—"
+    # "norms": ato reconhecido do Planalto (está em `normas-citadas.md`);
+    # "legislation": página da pasta de legislação que o leitor não
+    # reconheceu (fora do índice e fora de `normas-citadas.md`).
+    legislation: str | None = None
+
+
+def copies_by_group(conn, config: ProjectConfig) -> dict[str | None, list[CopyEntry]]:
+    """2.1.7: as cópias de cada grupo, para o índice e o `review.md`.
+
+    Até a 2.1.6 a cópia só aparecia como "duplicate: N" no `review.md`.
+    Num acervo em que o mesmo documento está em dois processos, o índice do
+    segundo processo não dizia que o documento estava ali, e o Claude
+    concluía que ele faltava."""
+    return _read_once("copies", conn, lambda: _read_copies(conn, config))
+
+
+def _read_copies(conn, config: ProjectConfig) -> dict[str | None, list[CopyEntry]]:
+    from .source_folder import derive_group_key
+
+    copies = conn.execute(
+        "SELECT relative_path, sha256 FROM file WHERE status = ? AND sha256 IS NOT NULL AND sha256 != ''"
+        " ORDER BY relative_path",
+        (DUPLICATE,),
+    ).fetchall()
+    if not copies:
+        return {}
+    source_dir = Path(config.source_folder).resolve()
+    reconhecidos = {
+        (row["group_key"], _first_file(row["files"]))
+        for row in conn.execute("SELECT group_key, files FROM item WHERE engine = ?", (planalto.ENGINE,))
+    }
+    e_legislacao = legislation_file_test(conn)
+    marks, values = in_params(OUT_OF_INDEX)
+    originais: dict[str, sqlite3.Row | None] = {}
+    grupos: dict[str | None, list[CopyEntry]] = {}
+    for copy in copies:
+        sha = copy["sha256"]
+        if sha not in originais:
+            # O documento do índice primeiro; um ignorado (`skipped`) só
+            # quando não há outro, com o status à mostra.
+            originais[sha] = conn.execute(
+                f"SELECT id, relative_path, name, group_key, status, status IN ({marks}) AS fora FROM file"
+                " WHERE sha256 = ? AND status != ? ORDER BY fora, relative_path LIMIT 1",
+                (*values, sha, DUPLICATE),
+            ).fetchone()
+        original = originais[sha]
+        caminho = copy["relative_path"].replace("\\", "/")
+        try:
+            grupo = derive_group_key(copy["relative_path"], source_dir, config)
+        except (ValueError, OSError):
+            grupo = None
+        if original is None:
+            entrada = CopyEntry(path=caminho, group=grupo)
+        else:
+            primeira = conn.execute(
+                "SELECT reference FROM page WHERE file_id = ? ORDER BY number LIMIT 1", (original["id"],)
+            ).fetchone()
+            ultima = conn.execute(
+                "SELECT reference FROM page WHERE file_id = ? ORDER BY number DESC LIMIT 1", (original["id"],)
+            ).fetchone()
+            folhas = "—"
+            if primeira and ultima:
+                folhas = primeira[0] if primeira[0] == ultima[0] else f"{primeira[0]} – {ultima[0]}"
+            legislacao = None
+            if (original["group_key"], original["name"]) in reconhecidos:
+                legislacao = "norms"
+            elif e_legislacao(original["group_key"], original["name"]):
+                legislacao = "legislation"
+            entrada = CopyEntry(
+                path=caminho, group=grupo,
+                original=original["relative_path"].replace("\\", "/"),
+                original_group=original["group_key"], original_status=original["status"],
+                sheets=folhas, legislation=legislacao,
+            )
+        grupos.setdefault(grupo, []).append(entrada)
+    return grupos
+
+
+def _copy_lines(entradas: list[CopyEntry], t) -> list[str]:
+    """A tabela de cópias de um grupo (ou das cópias sem grupo)."""
+    linhas = [
+        "| " + " | ".join(t(f"artifact.copies.{c}") for c in (
+            "col_copy", "col_original", "col_original_group", "col_sheets", "col_status",
+        )) + " |",
+        "|---|---|---|---|---|",
+    ]
+    for e in entradas:
+        if e.original is None:
+            original = t("artifact.copies.no_original")
+        elif e.legislation == "norms":
+            original = t("artifact.copies.original_norm", path=e.original, file=NORMS_FILENAME)
+        elif e.legislation == "legislation":
+            original = t("artifact.copies.original_legislation", path=e.original)
+        else:
+            original = e.original
+        linhas.append("| " + " | ".join(_cell(v) for v in (
+            e.path, original, e.original_group, e.sheets, e.original_status,
+        )) + " |")
+    return linhas
+
+
 # --- index.md ---------------------------------------------------------
 
 
@@ -739,7 +860,7 @@ def generate_index_md(conn, config: ProjectConfig, language: str) -> list[Path]:
     ]
     if not items:
         resumo += ["", t("artifact.index.empty")]
-    else:
+    if items or copies_by_group(conn, config):
         resumo += ["", f"## {t('artifact.index.summary_title')}", ""]
 
     cabecalho = [header, "|" + "---|" * len(colunas)]
@@ -793,12 +914,44 @@ def generate_index_md(conn, config: ProjectConfig, language: str) -> list[Path]:
             tamanho += bytes_bloco
         return partes
 
+    # 2.1.7: as cópias de cada grupo vão no fim do índice dele, e um grupo
+    # formado só de cópias ganha índice (até a 2.1.6 ele sumia do pacote).
+    copias = copies_by_group(conn, config)
+    grupos = sorted(set(by_group) | {g for g in copias if g is not None})
+
     # Todos os nomes-base antes de escrever qualquer parte: a parte
     # `index-Vol-1.md` do grupo `Vol` não pode tomar o nome do grupo `Vol-1`.
-    bases = {group_index_filename(g) for g in by_group}
+    bases = {group_index_filename(g) for g in grupos}
 
-    def escrever(nome_base: str, group: str, pecas: list) -> list[tuple[Path, list]]:
-        partes = em_partes(pecas)
+    def secao_de_copias(entradas: list[CopyEntry]) -> list[list[str]]:
+        """A seção de cópias em blocos que cabem em `INDEX_PART_BYTES`."""
+        titulo = ["", f"## {t('artifact.copies.section_title')}", "", t("artifact.copies.section_intro"), ""]
+        linhas = _copy_lines(entradas, t)
+        cabecalho_tabela, corpo = linhas[:2], linhas[2:]
+        blocos: list[list[str]] = [titulo + cabecalho_tabela]
+        tamanho = len(("\n".join(blocos[0]) + "\n").encode("utf-8"))
+        for linha_copia in corpo:
+            custo = len((linha_copia + "\n").encode("utf-8"))
+            if len(blocos[-1]) > len(cabecalho_tabela) + len(titulo) and tamanho + custo > INDEX_PART_BYTES:
+                blocos.append(titulo + cabecalho_tabela)
+                tamanho = len(("\n".join(blocos[-1]) + "\n").encode("utf-8"))
+            blocos[-1].append(linha_copia)
+            tamanho += custo
+        return blocos
+
+    def escrever(nome_base: str, group: str, pecas: list, entradas: list[CopyEntry] = ()) -> list[tuple[Path, list]]:
+        partes = em_partes(pecas) if pecas else []
+        # O conteúdo de cada arquivo: as linhas de peças e o que vem depois.
+        rodapes: list[list[str]] = [[] for _ in partes]
+        if entradas:
+            blocos = secao_de_copias(list(entradas))
+            if partes:
+                tamanho_ultima = len(("\n".join([*cabecalho, *(linha(p) for p in partes[-1])]) + "\n").encode("utf-8"))
+                if tamanho_ultima + len(("\n".join(blocos[0]) + "\n").encode("utf-8")) <= INDEX_PART_BYTES:
+                    rodapes[-1] = blocos.pop(0)
+            for bloco in blocos:
+                partes.append([])
+                rodapes.append(bloco)
         escritos = []
         if len(partes) > 1:
             # Se qualquer parte colidir com outro grupo (`index-Vol-1.md` é
@@ -813,12 +966,20 @@ def generate_index_md(conn, config: ProjectConfig, language: str) -> list[Path]:
             else:
                 nome = _unique_name(part_filename(nome_base, n), group, usados, bases)
             caminho = saida / nome
-            corpo = [f"# {t('artifact.index.title')} — {group}", "", *cabecalho, *(linha(p) for p in parte)]
+            corpo = [f"# {t('artifact.index.title')} — {group}", ""]
+            rodape = rodapes[n - 1]
+            if parte:
+                corpo += [*cabecalho, *(linha(p) for p in parte)]
+            elif rodape and rodape[0] == "":
+                rodape = rodape[1:]
+            corpo += rodape
             write_if_changed(caminho, "\n".join(corpo) + "\n")
             escritos.append((caminho, parte))
         return escritos
 
     def rotulo(escritos: list[tuple[Path, list]]) -> str:
+        if not escritos:
+            return "—"
         if len(escritos) == 1:
             return escritos[0][0].name
         return f"{escritos[0][0].name} … {escritos[-1][0].name}"
@@ -826,21 +987,30 @@ def generate_index_md(conn, config: ProjectConfig, language: str) -> list[Path]:
     caminhos: list[Path] = []
     usados: set[str] = set()
     ha_atos = False
-    for group in sorted(by_group):
-        do_grupo = by_group[group]
+    for group in grupos:
+        do_grupo = by_group.get(group, [])
+        copias_do_grupo = copias.get(group, [])
         # Fase 31: as páginas do Planalto fora do índice (eram 44 dos 46 MB
         # do índice do grupo). Fase 38: só contam no sumário; a lista das
         # normas reconhecidas, com link, é o `normas-citadas.md`.
         acervo = [item for item in do_grupo if not e_legislacao(item)]
         atos = [item for item in do_grupo if e_legislacao(item)]
-        do_acervo = escrever(group_index_filename(group), group, acervo) if acervo else []
+        do_acervo = (
+            escrever(group_index_filename(group), group, acervo, copias_do_grupo)
+            if acervo or copias_do_grupo else []
+        )
 
         arquivos = {
             physical[(group, item["start_order"])][0]
             for item in do_grupo
             if (group, item["start_order"]) in physical
         }
-        if atos:
+        if not do_grupo:
+            resumo.append(t(
+                "artifact.index.summary_row_copies_only",
+                group=group, count=len(copias_do_grupo), file=rotulo(do_acervo),
+            ))
+        elif atos:
             resumo.append(t(
                 "artifact.index.summary_row_split",
                 group=group, sheets=faixa(do_grupo), files=len(arquivos),
@@ -854,7 +1024,12 @@ def generate_index_md(conn, config: ProjectConfig, language: str) -> list[Path]:
             ))
         if len(do_acervo) > 1:
             for caminho, parte in do_acervo:
-                resumo.append(t("artifact.index.summary_part_row", file=caminho.name, sheets=faixa(parte)))
+                folhas = faixa(parte) if parte else t("artifact.index.copies_part")
+                resumo.append(t("artifact.index.summary_part_row", file=caminho.name, sheets=folhas))
+        if copias_do_grupo and do_grupo:
+            resumo.append(t(
+                "artifact.index.summary_copies_row", count=len(copias_do_grupo), file=do_acervo[-1][0].name,
+            ))
 
         caminhos += [caminho for caminho, _ in do_acervo]
         if atos:
@@ -862,6 +1037,11 @@ def generate_index_md(conn, config: ProjectConfig, language: str) -> list[Path]:
 
     if ha_atos:
         resumo += ["", t("artifact.index.summary_legislation_note")]
+    # Cópias cujo grupo a regra não acha (`name_pattern` que não casa com o
+    # nome): sem índice de grupo, elas ficam no sumário.
+    if copias.get(None):
+        resumo += ["", f"## {t('artifact.copies.ungrouped_title')}", "", t("artifact.copies.section_intro"), ""]
+        resumo += _copy_lines(copias[None], t)
 
     principal = saida / INDEX_FILENAME
     write_if_changed(principal, "\n".join(resumo) + "\n")
@@ -999,8 +1179,111 @@ def _gaps_by_group(conn) -> dict[str, list[tuple[int, int]]]:
     return gaps
 
 
+REVIEW_SECTION_LIMIT = 200
+# Motivos cujo nome de arquivo pode dizer demais (o da chave, o da senha):
+# só a contagem vai para o relatório.
+_REASONS_COUNT_ONLY = ("secret",)
+_RELEASE_KEYS = ("log.scan.duplicate_released", "log.update.duplicate_released")
+RECENT_RELEASES_SHOWN = 20
+
+
+def _code(value) -> str:
+    """`value` como code span de Markdown que não se quebra: a cerca é maior
+    que a maior sequência de crases do texto, e um espaço protege a ponta
+    que começa ou termina com crase ou espaço."""
+    text = re.sub(r"[\r\n]+", " ", str(value))
+    longest = max((len(m) for m in re.findall(r"`+", text)), default=0)
+    fence = "`" * (longest + 1)
+    if text.startswith(("`", " ")) or text.endswith(("`", " ")):
+        text = f" {text} "
+    return f"{fence}{text}{fence}"
+
+
+class _Capped:
+    """As linhas de uma seção do `review.md`, com o teto de
+    `REVIEW_SECTION_LIMIT` itens. `limit=None` é a versão completa
+    (`review-completo.md`)."""
+
+    def __init__(self, t, limit: int | None):
+        self.t, self.limit, self.truncated = t, limit, False
+
+    def take(self, rows: list, render) -> list[str]:
+        shown = rows if self.limit is None else rows[: self.limit]
+        lines = [render(row) for row in shown]
+        if len(shown) < len(rows):
+            self.truncated = True
+            lines.append(
+                "- " + self.t("artifact.review.more_in_full", count=len(rows) - len(shown), file=REVIEW_FULL_FILENAME)
+            )
+        return lines
+
+
+def _event_params(row) -> dict:
+    """Os parâmetros gravados de um evento; `{}` quando não são JSON de um
+    objeto (evento antigo, texto solto)."""
+    try:
+        params = json.loads(row["message_params"]) if row["message_params"] else {}
+    except (TypeError, ValueError):
+        return {}
+    return params if isinstance(params, dict) else {}
+
+
+def _resolved_error_test(conn):
+    """Se um evento de erro de janela já não vale: a janela foi feita depois,
+    ou o layout mudou e o grupo dela está todo feito, ou o grupo saiu do
+    acervo. Erro sem janela continua valendo."""
+    windows = {row[0]: row[1] for row in conn.execute("SELECT key, status FROM window")}
+    by_prefix: dict[str, list[int]] = {}
+    for key, status in windows.items():
+        state = by_prefix.setdefault(key.split("::", 1)[0], [0, 0])
+        state[0 if status == WINDOW_DONE else 1] += 1
+    from .windows_prep import sanitize_group_name
+
+    marks, values = in_params(OUT_OF_INDEX)
+    active = {
+        sanitize_group_name(row[0])
+        for row in conn.execute(
+            f"SELECT DISTINCT group_key FROM file WHERE group_key IS NOT NULL AND status NOT IN ({marks})", values
+        )
+    }
+
+    def resolved(row) -> bool:
+        window = _event_params(row).get("window")
+        if not isinstance(window, str) or not window:
+            return False
+        if window in windows:
+            return windows[window] == WINDOW_DONE
+        prefix = window.split("::", 1)[0]
+        done, pending = by_prefix.get(prefix, (0, 0))
+        if done >= 1 and pending == 0:
+            return True
+        return prefix not in active
+
+    return resolved
+
+
 def generate_review_md(conn, config: ProjectConfig, language: str) -> Path:
+    """`review.md`: a conferência do acervo, com cada lista até
+    `REVIEW_SECTION_LIMIT` itens. Uma lista maior manda o resto para
+    `review-completo.md`, que fica na pasta e fora do pacote do Claude."""
     t = lambda key, **kw: translate(language, key, **kw)  # noqa: E731
+    saida = Path(config.output_folder)
+    curto = _Capped(t, REVIEW_SECTION_LIMIT)
+    lines = _review_lines(conn, config, language, t, curto)
+    path = saida / REVIEW_FILENAME
+    write_if_changed(path, "\n".join(lines) + "\n")
+    completo = saida / REVIEW_FULL_FILENAME
+    if curto.truncated:
+        full = _review_lines(conn, config, language, t, _Capped(t, None))
+        full[0] += f" ({t('artifact.review.full_suffix')})"
+        full[1:1] = ["", t("artifact.review.full_note")]
+        write_if_changed(completo, "\n".join(full) + "\n", track=False)
+    elif completo.exists():
+        _remove_output(completo, track=False)
+    return path
+
+
+def _review_lines(conn, config: ProjectConfig, language: str, t, cap: _Capped) -> list[str]:
     file_counts = {
         row["status"]: row["n"]
         for row in conn.execute("SELECT status, COUNT(*) AS n FROM file GROUP BY status").fetchall()
@@ -1013,21 +1296,6 @@ def generate_review_md(conn, config: ProjectConfig, language: str) -> Path:
     total_low_confidence_items = conn.execute(
         "SELECT COUNT(*) FROM item WHERE confidence = 'low'"
     ).fetchone()[0]
-
-    failures = conn.execute(
-        "SELECT name, relative_path, error FROM file WHERE status = ? ORDER BY relative_path", (FAILED,)
-    ).fetchall()
-
-    removals = conn.execute(
-        "SELECT name, relative_path, removed_at FROM removed_file ORDER BY removed_at DESC, name"
-    ).fetchall()
-
-    error_events = conn.execute(
-        "SELECT step, message, message_key, message_params, created_at FROM event"
-        " WHERE level = 'error' ORDER BY id DESC LIMIT 50"
-    ).fetchall()
-
-    gaps = _gaps_by_group(conn)
 
     lines = [
         f"# {t('artifact.review.title')} — {config.name}", "", t("artifact.review.generated", timestamp=_now_iso()),
@@ -1043,56 +1311,186 @@ def generate_review_md(conn, config: ProjectConfig, language: str) -> Path:
     for status in ALL_FILE_STATUSES:
         lines.append(f"- {status}: {file_counts.get(status, 0)}")
 
+    # 2.1.7: até aqui o relatório só dizia "duplicate: N".
+    lines += ["", f"## {t('artifact.review.copies_section')}"]
+    lines += _review_copies_lines(conn, config, t, cap)
+
+    # 2.1.7: o que ainda falta processar, por grupo.
+    lines += ["", f"## {t('artifact.review.awaiting_section')}"]
+    lines += _review_awaiting_lines(conn, t, cap)
+
     lines += ["", f"## {t('artifact.review.windows_section')}"]
     lines.append(f"- {t('artifact.review.windows_pending')}: {window_counts.get(WINDOW_PENDING, 0)}")
     lines.append(f"- {t('artifact.review.windows_done')}: {window_counts.get(WINDOW_DONE, 0)}")
+    pendentes = conn.execute(
+        "SELECT group_key, COUNT(*) AS n FROM window WHERE status = ? GROUP BY group_key ORDER BY group_key",
+        (WINDOW_PENDING,),
+    ).fetchall()
+    lines += cap.take(pendentes, lambda r: f"  - **{r['group_key']}**: {r['n']}")
 
     lines += ["", f"## {t('artifact.review.items_section')}"]
     lines.append(f"- {t('artifact.review.items_total')}: {total_items}")
     lines.append(f"- {t('artifact.review.items_low_confidence')}: {total_low_confidence_items}")
+    # 2.1.7: quais são, para a pessoa conferir (as do Planalto não: são
+    # leis reconhecidas, fora do índice).
+    baixas = conn.execute(
+        "SELECT group_key, start_ref, end_ref, type, files FROM item WHERE confidence = 'low' AND engine != ?"
+        " ORDER BY group_key, start_order",
+        (planalto.ENGINE,),
+    ).fetchall()
+    lines += cap.take(baixas, lambda r: "  - **{}** {} — {} — {}".format(
+        r["group_key"], r["start_ref"] if r["start_ref"] == r["end_ref"] else f"{r['start_ref']} – {r['end_ref']}",
+        r["type"] or "—", _code(r["files"] or "—"),
+    ))
 
+    gaps = _gaps_by_group(conn)
     lines += ["", f"## {t('artifact.review.gaps_section')}"]
     if not gaps:
         lines.append(t("artifact.review.gaps_none"))
     else:
-        for group in sorted(gaps):
-            ranges = ", ".join(
-                f"{a}-{b}" if a != b else str(a) for a, b in gaps[group]
-            )
-            lines.append(f"- **{group}**: {t('artifact.review.gaps_missing')} {ranges}")
+        lines += cap.take(sorted(gaps), lambda group: "- **{}**: {} {}".format(
+            group, t("artifact.review.gaps_missing"),
+            ", ".join(f"{a}-{b}" if a != b else str(a) for a, b in gaps[group]),
+        ))
 
+    failures = conn.execute(
+        "SELECT name, relative_path, error FROM file WHERE status = ? ORDER BY relative_path", (FAILED,)
+    ).fetchall()
     lines += ["", f"## {t('artifact.review.failures_section')}"]
     if not failures:
         lines.append(t("artifact.review.failures_none"))
     else:
-        for failure in failures:
-            lines.append(f"- `{failure['relative_path']}`: {failure['error']}")
+        lines += cap.take(failures, lambda f: f"- {_code(f['relative_path'])}: {f['error']}")
 
     lines += ["", f"## {t('artifact.review.ignored_section')}"]
-    lines += _ignored_files_lines(conn, t)
+    lines += _ignored_files_lines(conn, t, cap)
 
+    # 2.1.7: o mesmo nome com conteúdo diferente (duas versões do mesmo
+    # documento): o Claude precisa saber que não é cópia.
+    lines += ["", f"## {t('artifact.review.same_name_section')}"]
+    lines += _same_name_lines(conn, t, cap)
+
+    removals = conn.execute(
+        "SELECT name, relative_path, removed_at FROM removed_file ORDER BY removed_at DESC, name"
+    ).fetchall()
     lines += ["", f"## {t('artifact.review.removed_section')}"]
     if not removals:
         lines.append(t("artifact.review.removed_none"))
     else:
-        for removal in removals:
-            lines.append(f"- `{removal['relative_path']}` ({removal['removed_at']})")
+        lines += cap.take(removals, lambda r: f"- {_code(r['relative_path'])} ({r['removed_at']})")
+
+    # 2.1.7: cópias que voltaram à fila porque o original mudou ou saiu.
+    liberadas = conn.execute(
+        f"SELECT created_at, message, message_key, message_params FROM event"
+        f" WHERE message_key IN ({', '.join('?' for _ in _RELEASE_KEYS)}) ORDER BY id DESC LIMIT ?",
+        (*_RELEASE_KEYS, RECENT_RELEASES_SHOWN),
+    ).fetchall()
+    lines += ["", f"## {t('artifact.review.released_section')}"]
+    if not liberadas:
+        lines.append(t("artifact.review.released_none"))
+    else:
+        lines += [f"- [{r['created_at']}] {_event_text(r, language)}" for r in liberadas]
 
     lines += ["", f"## {t('artifact.review.errors_section')}"]
-    if not error_events:
+    lines += _error_lines(conn, language, t, cap)
+    return lines
+
+
+def _review_copies_lines(conn, config: ProjectConfig, t, cap: _Capped) -> list[str]:
+    copias = copies_by_group(conn, config)
+    entradas = [e for g in sorted(copias, key=lambda g: (g is None, g or "")) for e in copias[g]]
+    if not entradas:
+        return [t("artifact.review.copies_none")]
+    lines = [t("artifact.review.copies_total", count=len(entradas))]
+
+    def render(e: CopyEntry) -> str:
+        if e.original is None:
+            return f"- {_code(e.path)} → {t('artifact.copies.no_original')}"
+        return "- {} ({}) → {} ({}, {})".format(
+            _code(e.path), e.group or "—", _code(e.original), e.original_group or "—", e.original_status,
+        )
+
+    lines += cap.take(entradas, render)
+    marks, values = in_params(OUT_OF_INDEX)
+    com_documento = {
+        row[0] for row in conn.execute(
+            f"SELECT DISTINCT group_key FROM file WHERE group_key IS NOT NULL AND status NOT IN ({marks})", values
+        )
+    }
+    so_copias = sorted(g for g in copias if g is not None and g not in com_documento)
+    if so_copias:
+        lines += ["", t("artifact.review.copies_only_groups")]
+        lines += cap.take(so_copias, lambda g: f"- **{g}**: {len(copias[g])}")
+    return lines
+
+
+def _review_awaiting_lines(conn, t, cap: _Capped) -> list[str]:
+    marks, values = in_params(AWAITING_PROCESSING)
+    rows = conn.execute(
+        f"SELECT relative_path, group_key, status FROM file WHERE status IN ({marks})"
+        " ORDER BY group_key, relative_path",
+        values,
+    ).fetchall()
+    if not rows:
+        return [t("artifact.review.awaiting_none")]
+    por_grupo = Counter(row["group_key"] or "—" for row in rows)
+    lines = [f"- **{g}**: {n}" for g, n in sorted(por_grupo.items())]
+    lines += cap.take(rows, lambda r: f"  - {_code(r['relative_path'])} ({r['status']})")
+    return lines
+
+
+def _same_name_lines(conn, t, cap: _Capped) -> list[str]:
+    marks, values = in_params(OUT_OF_INDEX)
+    rows = conn.execute(
+        f"SELECT lower(name) AS chave, relative_path FROM file"
+        f" WHERE status NOT IN ({marks}) AND sha256 IS NOT NULL AND sha256 != ''"
+        f" AND lower(name) IN ("
+        f"   SELECT lower(name) FROM file WHERE status NOT IN ({marks}) AND sha256 IS NOT NULL AND sha256 != ''"
+        f"   GROUP BY lower(name) HAVING COUNT(DISTINCT sha256) > 1"
+        f" ) ORDER BY lower(name), relative_path",
+        (*values, *values),
+    ).fetchall()
+    if not rows:
+        return [t("artifact.review.same_name_none")]
+    grupos: dict[str, list[str]] = {}
+    for row in rows:
+        grupos.setdefault(row["chave"], []).append(row["relative_path"])
+    return cap.take(sorted(grupos.items()), lambda item: "- " + ", ".join(_code(p) for p in item[1]))
+
+
+def _error_lines(conn, language: str, t, cap: _Capped) -> list[str]:
+    # O filtro vem antes do limite: até a 2.1.6 os 50 últimos erros eram
+    # mostrados mesmo quando a janela tinha sido feita depois, e um acervo
+    # completo parecia ter falhado.
+    rows = conn.execute(
+        "SELECT step, message, message_key, message_params, created_at FROM event"
+        " WHERE level = 'error' ORDER BY id DESC"
+    ).fetchall()
+    resolved = _resolved_error_test(conn)
+    valendo = [row for row in rows if not resolved(row)]
+    omitidos = len(rows) - len(valendo)
+    lines: list[str] = []
+    if not valendo and not omitidos:
         lines.append(t("artifact.review.errors_none"))
-    else:
+    elif valendo:
         # Retranslated into the report's language, as the live log does,
         # and so is the step (`_log_items.html`): its title when it has one,
         # the stored id otherwise.
-        for event in error_events:
-            lines.append(
-                f"- [{event['created_at']}] ({_step_title(event['step'], t)}) {event_message(event, language)}"
-            )
+        lines += cap.take(valendo, lambda e: (
+            f"- [{e['created_at']}] ({_step_title(e['step'], t)}) {_event_text(e, language)}"
+        ))
+    if omitidos:
+        lines.append(t("artifact.review.errors_resolved", count=omitidos))
+    return lines
 
-    path = Path(config.output_folder) / REVIEW_FILENAME
-    write_if_changed(path, "\n".join(lines) + "\n")
-    return path
+
+def _event_text(row, language: str) -> str:
+    """O texto de um evento no idioma do relatório; o texto gravado quando
+    os parâmetros não são legíveis (banco antigo ou corrompido)."""
+    try:
+        return event_message(row, language)
+    except (TypeError, ValueError):
+        return row["message"]
 
 
 def _step_title(step: str, t) -> str:
@@ -1102,15 +1500,14 @@ def _step_title(step: str, t) -> str:
     return t(key) if has_key(key) else step
 
 
-IGNORED_NAMES_SHOWN = 10
-
-
-def _ignored_files_lines(conn, t) -> list[str]:
+def _ignored_files_lines(conn, t, cap: _Capped | None = None) -> list[str]:
     """The "ignored files" section of `review.md`: by reason (`file.error` of
-    the `skipped` rows) and extension, with the first names. Only names and
-    counts — nothing of the content, least of all of a key or a password."""
+    the `skipped` rows) and extension, with the paths. Only paths and
+    counts — nothing of the content; for a key or a password, not even the
+    path (`_REASONS_COUNT_ONLY`)."""
+    cap = cap or _Capped(t, REVIEW_SECTION_LIMIT)
     rows = conn.execute(
-        "SELECT name, extension, error FROM file WHERE status = ? ORDER BY relative_path", (SKIPPED,)
+        "SELECT name, relative_path, extension, error FROM file WHERE status = ? ORDER BY relative_path", (SKIPPED,)
     ).fetchall()
     if not rows:
         return [t("artifact.review.ignored_none")]
@@ -1128,10 +1525,8 @@ def _ignored_files_lines(conn, t) -> list[str]:
             f".{extension}: {count}" if extension != "-" else f"-: {count}"
             for extension, count in extensions.most_common()
         ))
-        shown = ", ".join(f"`{row['name']}`" for row in group[:IGNORED_NAMES_SHOWN])
-        if len(group) > IGNORED_NAMES_SHOWN:
-            shown += f" {t('artifact.review.ignored_more', count=len(group) - IGNORED_NAMES_SHOWN)}"
-        lines.append(f"  - {shown}")
+        if reason not in _REASONS_COUNT_ONLY:
+            lines += cap.take(group, lambda row: f"  - {_code(row['relative_path'])}")
         if reason == "google_doc":
             lines.append(f"  - {t('artifact.review.ignored_google_note')}")
     return lines
@@ -1246,6 +1641,13 @@ def project_instructions_sections(
     atos = _legislation_count(conn)
     if atos:
         lines += [t("artifact.project_instructions.legislation_rule", count=atos, norms=named(NORMS_FILENAME)), ""]
+
+    # 2.1.7: cópias exatas (`duplicate`). Sem esta regra, o Claude não
+    # achava no índice do grupo o arquivo que estava ali como cópia e dizia
+    # que ele faltava no acervo.
+    copias = sum(len(v) for v in copies_by_group(conn, config).values())
+    if copias:
+        lines += [t("artifact.project_instructions.copies_rule", count=copias, prefix=prefix), ""]
 
     # Fase 31: as colunas como ficaram — `(p. N)` sem arquivo é a página do
     # arquivo da coluna Origem; Confiança só quando aparece. Depois das

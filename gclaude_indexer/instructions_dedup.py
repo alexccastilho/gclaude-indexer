@@ -79,12 +79,14 @@ _BODY_KEYS = (
     "artifact.project_instructions.columns_timeline",
     "artifact.project_instructions.struck_text_rule",
     "artifact.project_instructions.legislation_rule",
+    "artifact.project_instructions.copies_rule",
     "artifact.project_instructions.extra_rules_missing",
 )
 # Templates with a number recalculated on every run.
 _VOLATILE_KEYS = (
     "artifact.project_instructions.access_line",
     "artifact.project_instructions.legislation_rule",
+    "artifact.project_instructions.copies_rule",
 )
 _DEFAULTS = {
     "index_file": INDEX_FILENAME, "timeline_file": TIMELINE_FILENAME, "review_file": REVIEW_FILENAME,

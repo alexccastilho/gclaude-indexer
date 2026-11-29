@@ -107,6 +107,25 @@ def _scan_step(
         # O aviso dos não conferidos desta execução já saiu (ou não havia).
         run_state["unverified_warned"] = True
     result = scan(conn, config, should_stop=should_stop, language=language, files=files, on_progress=on_progress)
+    if getattr(result, "released_copies", None) and (should_stop is None or not should_stop()):
+        # 2.1.7: o original de uma cópia mudou de conteúdo e a varredura
+        # liberou a cópia. Sem esta segunda passada, ela ficava fora do
+        # índice até a execução seguinte: a linha dela saiu, e a primeira
+        # varredura já tinha passado por ela (ou a via, na memória, como
+        # cópia). A atualização automática de novo enxerga a cópia como
+        # documento novo e invalida o grupo dela; a varredura a grava. Uma
+        # vez só: a segunda passada não muda conteúdo de ninguém, então não
+        # libera cópia nenhuma, e uma pasta que muda sem parar não prende a
+        # execução aqui. A listagem é a mesma (a pasta não mudou), e o aviso
+        # dos não conferidos já saiu na primeira.
+        if _apply_pending_changes(
+            conn, config, should_stop=should_stop, language=language, listed=files, warn_unverified=False,
+        ):
+            again = scan(conn, config, should_stop=should_stop, language=language, files=files)
+            result.discovered += again.discovered
+            result.updated += again.updated
+            result.waiting_updated += again.waiting_updated
+            result.released_copies |= again.released_copies
     if resolve_settings and (should_stop is None or not should_stop()):
         # 2.0.0: janela, sobreposição, caracteres por página e idioma do OCR
         # saem do que a varredura achou (`auto_settings.py`). Uma varredura

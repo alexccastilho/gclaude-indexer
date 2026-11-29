@@ -29,6 +29,9 @@ PROJECT_DB_JOURNAL = f"{PROJECT_DB_NAME}{_JOURNAL_SUFFIX}"
 INDEX_FILENAME = "index.md"
 TIMELINE_FILENAME = "timeline.md"
 REVIEW_FILENAME = "review.md"
+# 2.1.7: a conferência inteira, quando uma lista do `review.md` passa do
+# teto. Fica na pasta, fora do pacote do Claude.
+REVIEW_FULL_FILENAME = "review-completo.md"
 PROJECT_INSTRUCTIONS_FILENAME = "project_instructions.md"
 # Fase 38: uma linha por norma federal reconhecida no acervo, com link.
 # Substitui o `legislacao-<grupo>.md` (dezenas de MB num acervo grande,

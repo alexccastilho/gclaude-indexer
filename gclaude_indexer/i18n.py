@@ -992,6 +992,30 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         ),
         "artifact.index.generated": "Gerado em {timestamp}. {count} peça(s).",
         "artifact.index.empty": "Nenhuma peça classificada até o momento.",
+        "artifact.index.summary_row_copies_only": (
+            "- **{group}** — {count} cópia(s) de documentos indexados em outro lugar, sem documento "
+            "próprio — `{file}`"
+        ),
+        "artifact.index.summary_copies_row": (
+            "  - {count} cópia(s) de documentos indexados em outro lugar, listadas no fim de `{file}`"
+        ),
+        "artifact.index.copies_part": "cópias",
+        "artifact.copies.section_title": "Cópias de documentos indexados em outro lugar",
+        "artifact.copies.section_intro": (
+            "Estes arquivos estão neste grupo, mas têm o mesmo conteúdo, byte a byte, de um documento "
+            "indexado em outro caminho. Não foram classificados de novo: as peças estão no índice do "
+            "original. Leia o original e, quando o contexto importar, cite os dois caminhos. Um arquivo "
+            "desta lista está no acervo: nunca diga que ele falta."
+        ),
+        "artifact.copies.ungrouped_title": "Cópias sem grupo",
+        "artifact.copies.col_copy": "Cópia (neste grupo)",
+        "artifact.copies.col_original": "Original (indexado)",
+        "artifact.copies.col_original_group": "Grupo do original",
+        "artifact.copies.col_sheets": "Folhas do original",
+        "artifact.copies.col_status": "Situação do original",
+        "artifact.copies.no_original": "(o original saiu; a cópia entra na próxima atualização)",
+        "artifact.copies.original_norm": "{path} (ato do Planalto: veja `{file}`)",
+        "artifact.copies.original_legislation": "{path} (página de legislação, fora do índice)",
         "artifact.norms.title": "Normas citadas no acervo",
         "artifact.norms.intro": (
             "Uma linha por norma federal que o leitor do Planalto reconheceu no acervo. O texto "
@@ -1038,6 +1062,20 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "artifact.review.removed_none": "Nenhum documento removido.",
         "artifact.review.errors_section": "Últimos eventos de erro",
         "artifact.review.errors_none": "Nenhum evento de erro registrado.",
+        "artifact.review.errors_resolved": "- {count} erro(s) já resolvido(s) depois (janela feita, refeita ou fora do acervo) omitido(s).",
+        "artifact.review.more_in_full": "… e mais {count}: a lista inteira está em `{file}`, na pasta de saída (fora do pacote do Claude).",
+        "artifact.review.full_suffix": "versão completa",
+        "artifact.review.full_note": "Esta é a conferência com todas as listas inteiras. Fica na pasta de saída e não vai para o Projeto do Claude: lá vai o `review.md`.",
+        "artifact.review.copies_section": "Cópias exatas",
+        "artifact.review.copies_none": "Nenhuma cópia exata.",
+        "artifact.review.copies_total": "{count} arquivo(s) com o mesmo conteúdo, byte a byte, de um documento indexado em outro caminho (cópia (grupo) → original (grupo, situação)):",
+        "artifact.review.copies_only_groups": "Grupos formados só de cópias (o índice do grupo lista as cópias e os originais):",
+        "artifact.review.awaiting_section": "Aguardando processamento",
+        "artifact.review.awaiting_none": "Nenhum arquivo aguardando processamento.",
+        "artifact.review.same_name_section": "Mesmo nome, conteúdo diferente",
+        "artifact.review.same_name_none": "Nenhum nome repetido com conteúdo diferente.",
+        "artifact.review.released_section": "Cópias liberadas recentemente",
+        "artifact.review.released_none": "Nenhuma cópia liberada.",
         # --- tela Conjuntos (fase 38) ---
         "nav.sets": "Conjuntos",
         "sets.title": "Conjuntos: vários acervos num Project",
@@ -1194,6 +1232,14 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
             "ao citá-lo, diga que está tachado no original."
         ),
         "artifact.project_instructions.extra_rules_section": "Regras extras do projeto",
+        "artifact.project_instructions.copies_rule": (
+            "Cópias: {count} arquivo(s) do acervo são cópias exatas, byte a byte, de um documento "
+            "indexado em outro caminho, às vezes em outro grupo. Cada `{prefix}index-<grupo>.md` lista "
+            "no fim as cópias daquele grupo e o original de cada uma, com as folhas. A cópia não foi "
+            "classificada de novo: leia o original. Quando o contexto do grupo importar (o mesmo "
+            "documento juntado em dois processos), cite os dois caminhos. Um arquivo listado como "
+            "cópia está no acervo: nunca diga que ele falta ou que está fora do índice."
+        ),
         "artifact.project_instructions.legislation_rule": (
             "Legislação federal: as {count} página(s) do Planalto deste acervo (leis, decretos, "
             "medidas provisórias, retificações, mensagens e afins) **não estão no conhecimento "
@@ -2271,6 +2317,30 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         ),
         "artifact.index.generated": "Generated at {timestamp}. {count} item(s).",
         "artifact.index.empty": "No item classified yet.",
+        "artifact.index.summary_row_copies_only": (
+            "- **{group}** — {count} copy(ies) of documents indexed elsewhere, no document of its own "
+            "— `{file}`"
+        ),
+        "artifact.index.summary_copies_row": (
+            "  - {count} copy(ies) of documents indexed elsewhere, listed at the end of `{file}`"
+        ),
+        "artifact.index.copies_part": "copies",
+        "artifact.copies.section_title": "Copies of documents indexed elsewhere",
+        "artifact.copies.section_intro": (
+            "These files are in this group, but their content is identical, byte for byte, to a "
+            "document indexed under another path. They were not classified again: the items are in "
+            "the original's index. Read the original and, when the context matters, cite both paths. "
+            "A file in this list is in the collection: never say it is missing."
+        ),
+        "artifact.copies.ungrouped_title": "Copies without a group",
+        "artifact.copies.col_copy": "Copy (in this group)",
+        "artifact.copies.col_original": "Original (indexed)",
+        "artifact.copies.col_original_group": "Original's group",
+        "artifact.copies.col_sheets": "Original's sheets",
+        "artifact.copies.col_status": "Original's status",
+        "artifact.copies.no_original": "(the original left; the copy enters at the next update)",
+        "artifact.copies.original_norm": "{path} (Planalto act: see `{file}`)",
+        "artifact.copies.original_legislation": "{path} (legislation page, outside the index)",
         "artifact.norms.title": "Acts cited in the collection",
         "artifact.norms.intro": (
             "One line per federal act the Planalto reader recognised in the collection. The "
@@ -2317,6 +2387,20 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "artifact.review.removed_none": "No documents removed.",
         "artifact.review.errors_section": "Latest error events",
         "artifact.review.errors_none": "No error event recorded.",
+        "artifact.review.errors_resolved": "- {count} error(s) resolved later (window done, redone or out of the collection) omitted.",
+        "artifact.review.more_in_full": "… and {count} more: the whole list is in `{file}`, in the output folder (outside the Claude package).",
+        "artifact.review.full_suffix": "full version",
+        "artifact.review.full_note": "This is the review with every list in full. It stays in the output folder and does not go to the Claude Project: `review.md` does.",
+        "artifact.review.copies_section": "Exact copies",
+        "artifact.review.copies_none": "No exact copy.",
+        "artifact.review.copies_total": "{count} file(s) identical, byte for byte, to a document indexed under another path (copy (group) → original (group, status)):",
+        "artifact.review.copies_only_groups": "Groups made only of copies (the group index lists the copies and the originals):",
+        "artifact.review.awaiting_section": "Awaiting processing",
+        "artifact.review.awaiting_none": "No file awaiting processing.",
+        "artifact.review.same_name_section": "Same name, different content",
+        "artifact.review.same_name_none": "No repeated name with different content.",
+        "artifact.review.released_section": "Recently released copies",
+        "artifact.review.released_none": "No copy released.",
         # --- Sets screen (phase 38) ---
         "nav.sets": "Sets",
         "sets.title": "Sets: several collections in one Project",
@@ -2473,6 +2557,14 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
             "force; when quoting it, say that it is struck through in the original."
         ),
         "artifact.project_instructions.extra_rules_section": "Extra project rules",
+        "artifact.project_instructions.copies_rule": (
+            "Copies: {count} file(s) in the collection are exact copies, byte for byte, of a document "
+            "indexed under another path, sometimes in another group. Each `{prefix}index-<group>.md` "
+            "lists that group's copies at the end, with the original of each and its sheets. A copy was "
+            "not classified again: read the original. When the group's context matters (the same "
+            "document filed in two cases), cite both paths. A file listed as a copy is in the "
+            "collection: never say it is missing or outside the index."
+        ),
         "artifact.project_instructions.legislation_rule": (
             "Federal legislation: the {count} Planalto page(s) in this collection (laws, decrees, "
             "provisional measures, corrections, messages and the like) **are not in this "
@@ -3554,6 +3646,30 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         ),
         "artifact.index.generated": "Generado en {timestamp}. {count} pieza(s).",
         "artifact.index.empty": "Ninguna pieza clasificada hasta el momento.",
+        "artifact.index.summary_row_copies_only": (
+            "- **{group}** — {count} copia(s) de documentos indexados en otro lugar, sin documento "
+            "propio — `{file}`"
+        ),
+        "artifact.index.summary_copies_row": (
+            "  - {count} copia(s) de documentos indexados en otro lugar, listadas al final de `{file}`"
+        ),
+        "artifact.index.copies_part": "copias",
+        "artifact.copies.section_title": "Copias de documentos indexados en otro lugar",
+        "artifact.copies.section_intro": (
+            "Estos archivos están en este grupo, pero tienen el mismo contenido, byte a byte, que un "
+            "documento indexado en otra ruta. No se clasificaron de nuevo: las piezas están en el "
+            "índice del original. Lea el original y, cuando el contexto importe, cite las dos rutas. "
+            "Un archivo de esta lista está en el acervo: nunca diga que falta."
+        ),
+        "artifact.copies.ungrouped_title": "Copias sin grupo",
+        "artifact.copies.col_copy": "Copia (en este grupo)",
+        "artifact.copies.col_original": "Original (indexado)",
+        "artifact.copies.col_original_group": "Grupo del original",
+        "artifact.copies.col_sheets": "Folios del original",
+        "artifact.copies.col_status": "Situación del original",
+        "artifact.copies.no_original": "(el original salió; la copia entra en la próxima actualización)",
+        "artifact.copies.original_norm": "{path} (acto del Planalto: vea `{file}`)",
+        "artifact.copies.original_legislation": "{path} (página de legislación, fuera del índice)",
         "artifact.norms.title": "Normas citadas en la colección",
         "artifact.norms.intro": (
             "Una línea por norma federal que el lector del Planalto reconoció en la colección. El "
@@ -3601,6 +3717,20 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "artifact.review.removed_none": "Ningún documento eliminado.",
         "artifact.review.errors_section": "Últimos eventos de error",
         "artifact.review.errors_none": "Ningún evento de error registrado.",
+        "artifact.review.errors_resolved": "- {count} error(es) resuelto(s) después (ventana hecha, rehecha o fuera del acervo) omitido(s).",
+        "artifact.review.more_in_full": "… y {count} más: la lista entera está en `{file}`, en la carpeta de salida (fuera del paquete de Claude).",
+        "artifact.review.full_suffix": "versión completa",
+        "artifact.review.full_note": "Esta es la revisión con todas las listas enteras. Queda en la carpeta de salida y no va al Proyecto de Claude: allí va `review.md`.",
+        "artifact.review.copies_section": "Copias exactas",
+        "artifact.review.copies_none": "Ninguna copia exacta.",
+        "artifact.review.copies_total": "{count} archivo(s) con el mismo contenido, byte a byte, que un documento indexado en otra ruta (copia (grupo) → original (grupo, situación)):",
+        "artifact.review.copies_only_groups": "Grupos formados solo por copias (el índice del grupo lista las copias y los originales):",
+        "artifact.review.awaiting_section": "Pendiente de procesamiento",
+        "artifact.review.awaiting_none": "Ningún archivo pendiente de procesamiento.",
+        "artifact.review.same_name_section": "Mismo nombre, contenido diferente",
+        "artifact.review.same_name_none": "Ningún nombre repetido con contenido diferente.",
+        "artifact.review.released_section": "Copias liberadas recientemente",
+        "artifact.review.released_none": "Ninguna copia liberada.",
         # --- pantalla Conjuntos (fase 38) ---
         "nav.sets": "Conjuntos",
         "sets.title": "Conjuntos: varias colecciones en un Project",
@@ -3761,6 +3891,14 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
             "diga que está tachado en el original."
         ),
         "artifact.project_instructions.extra_rules_section": "Reglas adicionales del proyecto",
+        "artifact.project_instructions.copies_rule": (
+            "Copias: {count} archivo(s) del acervo son copias exactas, byte a byte, de un documento "
+            "indexado en otra ruta, a veces en otro grupo. Cada `{prefix}index-<grupo>.md` lista al "
+            "final las copias de ese grupo y el original de cada una, con los folios. La copia no se "
+            "clasificó de nuevo: lea el original. Cuando el contexto del grupo importe (el mismo "
+            "documento agregado a dos procesos), cite las dos rutas. Un archivo listado como copia "
+            "está en el acervo: nunca diga que falta o que está fuera del índice."
+        ),
         "artifact.project_instructions.legislation_rule": (
             "Legislación federal: las {count} página(s) del Planalto de esta colección (leyes, "
             "decretos, medidas provisionales, rectificaciones, mensajes y similares) **no están en "

@@ -66,6 +66,12 @@ class ScanResult:
     waiting_updated: int = 0
     # Ignorados desta execução, por motivo (`file_types.REASON_*`).
     ignored_by_reason: dict[str, int] = field(default_factory=dict)
+    # 2.1.7: cópias (`duplicate`) liberadas porque o original mudou de
+    # conteúdo (`_release_copies_of_old_content`). Um conjunto, preenchido
+    # dentro da operação do lote: um lote refeito depois de "database is
+    # locked" não conta a mesma cópia duas vezes. `pipeline._scan_step`
+    # olha para ele para pôr as cópias no índice na mesma execução.
+    released_copies: set[str] = field(default_factory=set)
 
 
 def read_head(path: Path) -> bytes:
@@ -384,7 +390,7 @@ def _holds_old_data(conn: sqlite3.Connection, relative_path: str) -> bool:
 
 def _release_copies_of_old_content(
     conn: sqlite3.Connection, old_hash: str | None, name: str, language,
-) -> None:
+) -> list[str]:
     """As cópias (`duplicate`) do conteúdo que `name` tinha antes de mudar.
 
     A cópia nunca foi indexada: ela se apoiava no original. Com o conteúdo
@@ -394,15 +400,19 @@ def _release_copies_of_old_content(
     pasta. A linha dela sai, como na remoção do original
     (`invalidation._apply`), e a próxima atualização a enxerga como
     documento novo, com a invalidação do grupo de sempre. Chamada depois da
-    gravação do conteúdo novo, dentro da mesma operação do lote."""
+    gravação do conteúdo novo, dentro da mesma operação do lote.
+
+    2.1.7: devolve os caminhos liberados. A "próxima atualização" passou a
+    ser a mesma execução (`pipeline._scan_step`), que replaneja e varre de
+    novo quando a lista não vem vazia."""
     if not old_hash:
-        return
+        return []
     marks, values = in_params(OUT_OF_INDEX)
     still_held = conn.execute(
         f"SELECT 1 FROM file WHERE sha256 = ? AND status NOT IN ({marks}) LIMIT 1", (old_hash, *values)
     ).fetchone()
     if still_held is not None:
-        return
+        return []
     copies = [
         row[0] for row in conn.execute(
             "SELECT relative_path FROM file WHERE status = ? AND sha256 = ? ORDER BY relative_path",
@@ -410,13 +420,14 @@ def _release_copies_of_old_content(
         )
     ]
     if not copies:
-        return
+        return []
     conn.execute("DELETE FROM file WHERE status = ? AND sha256 = ?", (DUPLICATE, old_hash))
     record_event(
         conn, "scan", "info", "log.scan.duplicate_released",
-        {"name": name, "count": len(copies), "files": ", ".join(copies)},
+        {"name": name, "count": len(copies), "files": ", ".join(copies), "files_list": copies},
         language=language, commit=False,
     )
+    return copies
 
 
 def _drop_derived_data(
@@ -644,7 +655,7 @@ def _record_scanned_file(
                 c, "scan", "warning", "log.scan.content_changed", {"name": name},
                 language=language, commit=False,
             )
-            _release_copies_of_old_content(c, old_hash, name, language)
+            result.released_copies.update(_release_copies_of_old_content(c, old_hash, name, language))
 
         result.updated += 1
 
