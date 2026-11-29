@@ -9,6 +9,25 @@ semantic version: the reported application version (`SYSTEM_VERSION` in
 first bump, and it releases everything the phase 16 block below had been
 carrying as unreleased.
 
+## [2.1.7] - 2026-11-28
+
+### Added
+
+- **Full reading in parts.** Claude.ai reads the collection through the Google Drive connector, which does not return large documents in full (in a measurement, less than a quarter of the text of a PDF with a few hundred pages, and nothing of a very large one). Every document with more than 100,000 characters of text, more than 100 pages or more than 20 MB now has its whole text in parts of up to 100,000 characters in the `leitura/` folder, with a `--- p. N (f. M) ---` marker per page and marks for pages without text, pages with tables and runs of identical pages. `leitura.md`, which goes to the Project, lists the parts of each document, and the instructions explain how to read them (targeted or in full, a reading log, an empty part read again later, citing the original). On by default in every project, new or existing; switch on the Instructions screen. The parts never go to the Project and are not in the "send again" list.
+- **Exact copies in the index of their own group.** A file whose bytes equal a document indexed elsewhere is listed at the end of its group's `index-<group>.md`, with the original, its group and sheets; a group made only of copies gets an index; the instructions say a copy is in the collection. Claude no longer says such a file is missing.
+
+### Changed
+
+- **`review.md` is complete**: the copies and their originals, what still awaits processing per group, low-confidence items, ignored files with their paths (keys and passwords only counted), names repeated with different content and recently released copies. Errors of windows that were done later are left out. Each list stops at 200 entries; the full lists go to `review-completo.md`, which stays outside the package.
+- **`timeline.md` about half the size**: the summary is a title of up to 140 characters, without the type repeated at the start (the full summary is in the group index); the Group column only in the main file; a single sheet is no longer written as a range.
+- **One desktop shortcut**, which starts with the CPU temperature reader (Windows asks for administrator permission); the end of the installation opens the program the same way.
+
+### Fixed
+
+- **The copy of an original that changed content enters the index in the same run**, instead of the next one.
+- **Removing one of two copies no longer releases the other** as if the original had left.
+- Ignored-file and copy lists in `review.md` show paths in code spans that do not break on backticks; table cells drop carriage returns.
+
 ## [2.1.6] - 2026-11-27
 
 ### Fixed

@@ -22,7 +22,11 @@ indexes the content, and produces:
 - `timeline.md` — the dated items in chronological order
 - `project_instructions.md` — instructions ready to paste into a Claude
   Project
-- `review.md` — a coverage and failure report
+- `review.md` — a coverage and failure report (complete since 2.1.7; the
+  lists past 200 entries go whole to `review-completo.md`)
+- `leitura.md` and the `leitura/` folder — the whole text of each large
+  document in parts, for claude.ai to read through the Drive connector
+  (2.1.7)
 - `normas-citadas.md` — one line per federal act recognised in the
   collection, with a LexML link (1.8.0)
 - `buscar.bat` — a topic search over the output folder for Claude Code
@@ -321,8 +325,11 @@ its bytes (the same rule as the update check above). A file whose hash is alread
 with `status = 'duplicate'`, not silently dropped, so scan-progress counts
 stay consistent). When the scan records new content for an original and no
 indexed document keeps the old content, the copies of that content leave
-the inventory as on a removal (`log.scan.duplicate_released`), and the next
-update sees them as new documents. Derives `group_key` per the project's `group_mode`:
+the inventory as on a removal (`log.scan.duplicate_released`, with the
+released paths in `files_list`), and the same run scans again so they enter
+as new documents (2.1.7; before, only the next update saw them). Removing a
+copy, or an original whose content another indexed file still holds,
+releases nothing. Derives `group_key` per the project's `group_mode`:
 subfolder name, a regular expression over the file name, or everything in
 one group.
 
@@ -547,6 +554,51 @@ an error event, without stopping the process.
 and `project_instructions.md`, in the interface's current language. The
 instructions file is assembled from a template filled with the fields the
 user entered in the New Project form.
+
+> **Copies, review and timeline (2.1.7).** `copies_by_group` lists each
+> `duplicate` file under the group `derive_group_key` gives its own path,
+> with the original (preferring one outside `OUT_OF_INDEX`), its group and
+> first and last sheet; `index-<group>.md` ends with that list (paginated by
+> `INDEX_PART_BYTES`), a group with only copies gets an index, and the
+> instructions carry `copies_rule`: a copy is in the collection. `review.md`
+> adds the copies, what awaits processing per group, pending windows per
+> group, low-confidence items, ignored files with their path (secrets only
+> counted), same name with different content, recently released copies,
+> the reading parts state, and drops errors of windows done later. Each
+> list stops at `REVIEW_SECTION_LIMIT` (200); when one is cut, the full
+> lists go to `review-completo.md`, written outside the "send again" report
+> and never in the package. `timeline.md` shows the summary as a title of up
+> to `TIMELINE_SUMMARY_CHARS` (140), without a leading repeated type, the
+> Group column only in the main file, and a single sheet not as a range.
+> `artifact_state.extra_hash` (status counts plus the path and hash of each
+> copy) makes the stale-reports notice see what the three counts miss; a
+> state recorded before has NULL and is not compared.
+
+> **Reading parts (2.1.7).** The Drive connector returns large files cut
+> short, so with `reading_parts` (on by default, also for existing projects;
+> switch on the Instructions screen) `reading_parts.py` writes, for every
+> non-legislation document over 100,000 characters, 100 pages
+> (`PAGES_TRIGGER`) or 20 MB (`SIZE_TRIGGER`), its whole extracted text in
+> parts of at most `reading_part_chars` characters (10,000 to 1,000,000,
+> default 100,000) under `leitura/<group-slug>-<hash>/`, named
+> `<project-hash>-<slug>-<path-hash>-parte-NNN.md`. Each part opens with a
+> `> GClaude Indexer ·` header (document, part N of M, pages and sheets) and
+> marks each page `--- p. N (f. M) ---`; pages without text, pages with
+> tables and runs of identical pages get their own marks; a line that would
+> look like a marker is escaped with `›`; a page longer than a part spills
+> into `(cont.)` parts. `reassemble` is the exact inverse, tested on every
+> document. Text that no longer matches the source is not written (stale).
+> `leitura.md` lists, per group, each document's parts with pages and
+> sheets, its pages without text or with tables, and points each copy at
+> its original's parts; it goes to the Project, the parts never do and
+> stay out of the "send again" report. The instructions carry
+> `reading_rule`: find the part in `leitura.md`, read it by name through
+> the connector, keep a reading log, read an empty answer again later,
+> read the PDF when the part says the page has no text, cite the original.
+> Parts of a removed, changed or regenerated file are deleted at update
+> time; deleting the project removes only part files and the marker; a
+> folder move carries `leitura/` only when it holds nothing else; turning
+> the option off deletes the parts and the map.
 
 > **Cited acts and topic search (1.8.0).** The per-group legislation file
 > of 1.5.14 to 1.7.5 (`legislacao-<group>.md`, with its `planalto_in_package`

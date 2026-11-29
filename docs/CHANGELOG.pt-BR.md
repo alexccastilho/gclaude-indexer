@@ -15,6 +15,25 @@ não por versão semântica: a versão reportada pelo aplicativo
 16. A `1.0.1` é o primeiro incremento, e publica tudo o que o bloco da fase
 16, mais abaixo, vinha carregando como não lançado.
 
+## [2.1.7] - 2026-11-28
+
+### Adicionado
+
+- **Leitura completa por partes.** O claude.ai lê o acervo pelo conector do Google Drive, que não devolve por inteiro os documentos grandes (numa medição, menos de um quarto do texto de um PDF de algumas centenas de páginas, e nada de um muito grande). Todo documento com mais de 100.000 caracteres de texto, mais de 100 páginas ou mais de 20 MB passa a ter o texto inteiro em partes de até 100.000 caracteres na pasta `leitura/`, com um marcador `--- p. N (f. M) ---` por página e marcas de página sem texto, página com tabela e sequência de páginas iguais. O `leitura.md`, que vai para o Projeto, lista as partes de cada documento, e as instruções explicam como lê-las (leitura dirigida ou integral, quadro de controle, parte vazia lida de novo depois, citação pelo original). Ligada por padrão em todo projeto, novo ou existente; interruptor na tela Instruções. As partes nunca vão para o Projeto nem entram na lista do que reenviar.
+- **Cópias exatas no índice do próprio grupo.** Um arquivo com os mesmos bytes de um documento indexado em outro lugar aparece no fim do `index-<grupo>.md` do seu grupo, com o original, o grupo e as folhas dele; um grupo só de cópias ganha índice; as instruções dizem que a cópia está no acervo. O Claude não diz mais que esse arquivo falta.
+
+### Alterado
+
+- **`review.md` completo**: as cópias e os originais, o que ainda aguarda processamento por grupo, as peças de confiança baixa, os ignorados com o caminho (chaves e senhas só contadas), nomes repetidos com conteúdo diferente e cópias liberadas recentemente. Erros de janelas feitas depois saem da lista. Cada lista para em 200 itens; as listas inteiras vão para `review-completo.md`, fora do pacote.
+- **`timeline.md` com cerca de metade do tamanho**: o resumo vira um título de até 140 caracteres, sem o tipo repetido no começo (o resumo inteiro está no índice do grupo); a coluna Agrupador só no arquivo principal; folha única não aparece mais como intervalo.
+- **Um atalho só na área de trabalho**, que abre com o leitor de temperatura da CPU (o Windows pede permissão de administrador); o fim da instalação abre o programa do mesmo jeito.
+
+### Corrigido
+
+- **A cópia de um original que mudou de conteúdo entra no índice na mesma execução**, e não na seguinte.
+- **Remover uma de duas cópias não libera mais a outra** como se o original tivesse saído.
+- Nas listas do `review.md`, os caminhos ficam em código que não quebra com crase; as células das tabelas perdem o retorno de carro.
+
 ## [2.1.6] - 2026-11-27
 
 ### Corrigido

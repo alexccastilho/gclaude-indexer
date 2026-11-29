@@ -15,6 +15,25 @@ por versión semántica: la versión que informa la aplicación
 hasta la fase 16. La `1.0.1` es el primer incremento, y publica todo lo que
 el bloque de la fase 16, más abajo, venía arrastrando como no publicado.
 
+## [2.1.7] - 2026-11-28
+
+### Añadido
+
+- **Lectura completa por partes.** Claude.ai lee el acervo por el conector de Google Drive, que no devuelve enteros los documentos grandes (en una medición, menos de un cuarto del texto de un PDF de algunos cientos de páginas, y nada de uno muy grande). Todo documento con más de 100.000 caracteres de texto, más de 100 páginas o más de 20 MB tiene ahora su texto entero en partes de hasta 100.000 caracteres en la carpeta `leitura/`, con un marcador `--- p. N (f. M) ---` por página y marcas de página sin texto, página con tabla y secuencia de páginas iguales. `leitura.md`, que va al Proyecto, lista las partes de cada documento, y las instrucciones explican cómo leerlas (lectura dirigida o integral, cuadro de control, parte vacía leída de nuevo después, cita por el original). Activada por defecto en todo proyecto, nuevo o existente; interruptor en la pantalla Instrucciones. Las partes nunca van al Proyecto ni entran en la lista de lo que reenviar.
+- **Copias exactas en el índice de su propio grupo.** Un archivo con los mismos bytes que un documento indexado en otro lugar aparece al final del `index-<grupo>.md` de su grupo, con el original, su grupo y sus folios; un grupo solo de copias tiene índice; las instrucciones dicen que la copia está en el acervo. Claude ya no dice que ese archivo falta.
+
+### Cambiado
+
+- **`review.md` completo**: las copias y sus originales, lo que aún espera procesamiento por grupo, las piezas de confianza baja, los ignorados con la ruta (claves y contraseñas solo contadas), nombres repetidos con contenido diferente y copias liberadas recientemente. Los errores de ventanas hechas después salen de la lista. Cada lista se detiene en 200 elementos; las listas enteras van a `review-completo.md`, fuera del paquete.
+- **`timeline.md` con cerca de la mitad del tamaño**: el resumen es un título de hasta 140 caracteres, sin el tipo repetido al principio (el resumen entero está en el índice del grupo); la columna Agrupador solo en el archivo principal; un folio único ya no aparece como intervalo.
+- **Un solo acceso directo en el escritorio**, que abre con el lector de temperatura de la CPU (Windows pide permiso de administrador); el final de la instalación abre el programa de la misma forma.
+
+### Corregido
+
+- **La copia de un original que cambió de contenido entra en el índice en la misma ejecución**, y no en la siguiente.
+- **Quitar una de dos copias ya no libera la otra** como si el original hubiera salido.
+- En las listas de `review.md`, las rutas quedan en código que no se rompe con acentos graves; las celdas de las tablas pierden el retorno de carro.
+
 ## [2.1.6] - 2026-11-27
 
 ### Corregido
