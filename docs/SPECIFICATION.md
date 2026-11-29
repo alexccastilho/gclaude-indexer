@@ -570,9 +570,12 @@ user entered in the New Project form.
 > and never in the package. `timeline.md` shows the summary as a title of up
 > to `TIMELINE_SUMMARY_CHARS` (140), without a leading repeated type, the
 > Group column only in the main file, and a single sheet not as a range.
-> `artifact_state.extra_hash` (status counts plus the path and hash of each
-> copy) makes the stale-reports notice see what the three counts miss; a
-> state recorded before has NULL and is not compared.
+> `artifact_state.extra_hash` (path, status and hash of every file, plus
+> `reading_parts`, `reading_part_chars` and `timeline_split_items` from the
+> stored config) makes the stale-reports notice see what the three counts
+> miss. The column holds `generated_at|hash`; a state recorded before, or
+> rewritten by a version without the column, has a prefix that does not
+> match `generated_at` and is not compared (2.1.8).
 
 > **Reading parts (2.1.7).** The Drive connector returns large files cut
 > short, so with `reading_parts` (on by default, also for existing projects;
@@ -581,20 +584,34 @@ user entered in the New Project form.
 > (`PAGES_TRIGGER`) or 20 MB (`SIZE_TRIGGER`), its whole extracted text in
 > parts of at most `reading_part_chars` characters (10,000 to 1,000,000,
 > default 100,000) under `leitura/<group-slug>-<hash>/`, named
-> `<project-hash>-<slug>-<path-hash>-parte-NNN.md`. Each part opens with a
+> `<project-hash>-<slug>-<path-hash>-parte-NNN.md` (group slug 24 and name
+> slug 40 characters since 2.1.8, so a part's relative path stays near 110
+> characters, under the Windows 260 limit with a deep output folder). Each part opens with a
 > `> GClaude Indexer ·` header (document, part N of M, pages and sheets) and
 > marks each page `--- p. N (f. M) ---`; pages without text, pages with
-> tables and runs of identical pages get their own marks; a line that would
+> tables get their own marks; of a run of identical pages the first goes in
+> full and the others become one mark pointing to it (2.1.8); a line that would
 > look like a marker is escaped with `›`; a page longer than a part spills
 > into `(cont.)` parts. `reassemble` is the exact inverse, tested on every
-> document. Text that no longer matches the source is not written (stale).
+> document. Text that no longer matches the source, or a file with two pages
+> under the same reference, is not written (stale). Writing refuses a
+> `leitura/` folder (or a group folder) that is a symlink or junction or
+> resolves outside the output folder, records `log.reading.unsafe_folder`
+> and writes no map (2.1.8).
 > `leitura.md` lists, per group, each document's parts with pages and
 > sheets, its pages without text or with tables, and points each copy at
 > its original's parts; it goes to the Project, the parts never do and
 > stay out of the "send again" report. The instructions carry
-> `reading_rule`: find the part in `leitura.md`, read it by name through
-> the connector, keep a reading log, read an empty answer again later,
-> read the PDF when the part says the page has no text, cite the original.
+> `reading_rule`: small documents are read in the original; find the part
+> in `leitura.md` (which lists the part's bare file name) and read it by
+> that name through the connector, plus the next part when the page goes
+> on there; keep a reading log and never claim a full reading with parts
+> unread; an empty answer is tried once more and then reported; read the
+> original for pages marked without text or with a table and for documents
+> without parts or with failed OCR; cite the original by file and sheet,
+> the part's text counting as reading the document ("extracted text, not
+> checked"); check every index, the copies and `review.md` before saying
+> something is missing.
 > Parts of a removed, changed or regenerated file are deleted at update
 > time; deleting the project removes only part files and the marker; a
 > folder move carries `leitura/` only when it holds nothing else; turning

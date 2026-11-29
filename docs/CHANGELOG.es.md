@@ -15,6 +15,21 @@ por versión semántica: la versión que informa la aplicación
 hasta la fase 16. La `1.0.1` es el primer incremento, y publica todo lo que
 el bloque de la fase 16, más abajo, venía arrastrando como no publicado.
 
+## [2.1.8] - 2026-11-29
+
+Correcciones surgidas de una revisión cruzada de la 2.1.7. Después de instalar, genere los informes de nuevo y envíe `leitura.md` y `project_instructions.md` al Proyecto.
+
+### Corregido
+
+- **Las páginas seguidas con el mismo texto ya no pierden texto**: la primera va entera en la parte de lectura (antes iban solo 200 caracteres) y las siguientes apuntan a ella, con la marca de tabla.
+- **Regla de lectura reescrita**: buscar la parte por el nombre del archivo, sin la carpeta (`leitura.md` ahora lista solo el nombre); leer la parte siguiente cuando la página continúa en ella (`(cont.)`); una parte vacía se intenta una vez más y luego se avisa, nunca se toma como vacía; un documento pequeño se lee en el original; el original se cita por archivo y folio, y el texto de la parte vale como lectura del documento, también para valores y fechas, con la salvedad "texto extraído, no verificado"; antes de decir que algo falta, revisar todos los índices, las copias y `review.md`.
+- **Las partes de lectura nunca se graban a través de un acceso directo o una unión** en la carpeta `leitura/`, ni rotos; la generación no graba nada, registra un error y `review.md` dice por qué. La propia carpeta de salida puede seguir siendo una unión.
+- **Nombres de parte más cortos**: la ruta relativa de una parte queda en torno a 110 caracteres, y la carpeta de salida puede estar honda en el Drive sin chocar con el límite de 260 caracteres de Windows. Las partes de la 2.1.7 se renombran en la próxima generación.
+- **El aviso de informes desactualizados ve la lectura por partes activada o desactivada, el original movido y las copias renombradas**; el estado grabado por otra versión se ignora en vez de compararse.
+- Desactivar la lectura por partes en la generación pone `leitura.md` en la lista de lo que quitar del Proyecto; la carpeta `leitura/` y el marcador salen cuando no queda documento grande; el marcador de intervalo ya no repite la página en modo biblioteca (`p. 1–50`, y no `p. 1–50 (p. 1–p. 50)`); un archivo con OCR fallido en parte se avisa en `leitura.md`; dos páginas con el mismo folio en el mismo archivo no se juntan.
+- `review.md`: cada archivo que espera procesamiento queda bajo su grupo; el contador de confianza baja coincide con la lista; un error antiguo de ventana sin grupo ya no desaparece; se hallan nombres repetidos con acento o mayúsculas diferentes.
+- `timeline.md` quita el tipo repetido también cuando el resumen viene en Unicode descompuesto; el resumen del índice apunta a todos los archivos con las copias de un grupo.
+
 ## [2.1.7] - 2026-11-28
 
 ### Añadido

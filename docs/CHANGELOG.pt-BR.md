@@ -15,6 +15,21 @@ não por versão semântica: a versão reportada pelo aplicativo
 16. A `1.0.1` é o primeiro incremento, e publica tudo o que o bloco da fase
 16, mais abaixo, vinha carregando como não lançado.
 
+## [2.1.8] - 2026-11-29
+
+Correções vindas de uma revisão cruzada da 2.1.7. Depois de instalar, gere os relatórios de novo e envie o `leitura.md` e o `project_instructions.md` ao Projeto.
+
+### Corrigido
+
+- **Páginas seguidas com o mesmo texto não perdem mais texto**: a primeira vai inteira na parte de leitura (antes iam só 200 caracteres dela) e as seguintes apontam para ela, com a marca de tabela.
+- **Regra de leitura reescrita**: buscar a parte pelo nome do arquivo, sem a pasta (o `leitura.md` agora lista só o nome); ler a parte seguinte quando a página continua nela (`(cont.)`); parte vazia é tentada mais uma vez e depois avisada, nunca tomada como vazia; documento pequeno é lido no original; o original é citado por arquivo e folha, e o texto da parte vale como leitura do documento, também para valores e datas, com a ressalva "texto extraído, não conferido"; antes de dizer que algo falta, conferir todos os índices, as cópias e o `review.md`.
+- **As partes de leitura nunca são gravadas através de atalho ou junção** na pasta `leitura/`, nem quebrados; a geração não grava nada, registra um erro e o `review.md` diz por quê. A própria pasta de saída pode continuar sendo uma junção.
+- **Nomes de parte mais curtos**: o caminho relativo de uma parte fica em torno de 110 caracteres, e a pasta de saída pode ficar funda no Drive sem bater no limite de 260 caracteres do Windows. As partes da 2.1.7 são renomeadas na próxima geração.
+- **O aviso de relatórios desatualizados vê a leitura por partes ligada ou desligada, o original movido e cópias renomeadas**; o estado gravado por outra versão é ignorado em vez de comparado.
+- Desligar a leitura por partes na geração põe o `leitura.md` na lista do que tirar do Projeto; a pasta `leitura/` e o marcador saem quando não sobra documento grande; o marcador de faixa não repete mais a página no modo biblioteca (`p. 1–50`, e não `p. 1–50 (p. 1–p. 50)`); arquivo com OCR falho em parte é avisado no `leitura.md`; duas páginas com a mesma folha no mesmo arquivo não são juntadas.
+- `review.md`: cada arquivo que aguarda processamento fica debaixo do seu grupo; o contador de confiança baixa bate com a lista; erro antigo de janela sem grupo não some mais; nomes repetidos com acento ou caixa diferentes são achados.
+- `timeline.md` tira o tipo repetido também quando o resumo vem em Unicode decomposto; o sumário do índice aponta todos os arquivos com as cópias de um grupo.
+
 ## [2.1.7] - 2026-11-28
 
 ### Adicionado

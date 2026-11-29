@@ -9,6 +9,21 @@ semantic version: the reported application version (`SYSTEM_VERSION` in
 first bump, and it releases everything the phase 16 block below had been
 carrying as unreleased.
 
+## [2.1.8] - 2026-11-29
+
+Fixes from a cross review of 2.1.7. After installing, generate the reports again and send `leitura.md` and `project_instructions.md` to the Project.
+
+### Fixed
+
+- **Pages with the same text in a row no longer lose text**: the first one goes in full in the reading part (only 200 characters of it went before) and the others point to it, keeping the table mark.
+- **Reading rule rewritten**: search for the part by its file name, without the folder (`leitura.md` now lists only the name); read the next part when the page continues there (`(cont.)`); an empty part is tried once more and then reported, never taken as empty; small documents are read in the original; the original is cited by file and sheet, and a part's text counts as reading the document, also for amounts and dates, with the "extracted text, not checked" caveat; before saying something is missing, check every index, the copies and `review.md`.
+- **Reading parts never write through a shortcut or junction** in the `leitura/` folder, not even a broken one; the generation writes nothing, records an error and `review.md` says why. The output folder itself may still be a junction.
+- **Shorter part names**: the relative path of a part stays around 110 characters, so the output folder can sit deep in Drive without hitting the Windows 260-character limit. The parts of 2.1.7 are renamed at the next generation.
+- **The stale-reports notice sees reading parts turned on or off, a moved original and renamed copies**; the state recorded by another version is ignored instead of compared.
+- Turning reading parts off at generation lists `leitura.md` among the files to remove from the Project; the `leitura/` folder and its marker go away when no large document is left; the range marker no longer repeats the page in library mode (`p. 1–50`, not `p. 1–50 (p. 1–p. 50)`); a file whose OCR partly failed is flagged in `leitura.md`; two pages with the same sheet in one file are not merged.
+- `review.md`: each file awaiting processing under its own group; the low-confidence counter matches the list; an old window error without a group is no longer hidden; repeated names with different accents or case are found.
+- `timeline.md` drops the repeated type even when the summary comes in decomposed Unicode; the index summary points to every file that holds a group's copies.
+
 ## [2.1.7] - 2026-11-28
 
 ### Added
