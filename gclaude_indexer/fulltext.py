@@ -327,7 +327,12 @@ def backfill_ranges(conn: sqlite3.Connection, should_stop: Callable[[], bool] | 
     if not ranges:
         return 0
     try:
-        conn.executemany("UPDATE fulltext_file SET first_rowid = ?, last_rowid = ? WHERE file_id = ?", ranges)
+        # `first_rowid IS NULL` again: a file indexed anew since the scan
+        # above already has its own range, and this one would be stale.
+        conn.executemany(
+            "UPDATE fulltext_file SET first_rowid = ?, last_rowid = ? WHERE file_id = ? AND first_rowid IS NULL",
+            ranges,
+        )
         conn.commit()
     except sqlite3.Error:
         conn.rollback()
