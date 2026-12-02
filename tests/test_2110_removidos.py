@@ -389,3 +389,7 @@ def test_remocao_procura_copias_pelo_indice(tmp_path):
             row[3] for row in conn.execute("EXPLAIN QUERY PLAN " + consulta, ("x",) * consulta.count("?"))
         )
         assert "idx_file_sha256" in plano, plano
+    plano = " ".join(
+        row[3] for row in conn.execute("EXPLAIN QUERY PLAN DELETE FROM removed_file WHERE relative_path = ?", ("x",))
+    )
+    assert "idx_removed_file_path" in plano, plano

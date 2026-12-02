@@ -457,6 +457,11 @@ def _ensure_file_group_key_index(conn: sqlite3.Connection) -> None:
     # collection was days of reading.
     if "sha256" in columns:
         conn.execute("CREATE INDEX IF NOT EXISTS idx_file_sha256 ON file(sha256)")
+    # And each removal replaces its own line of `removed_file`, found by
+    # path: the same whole-table read, on a table that grows with every
+    # document removed.
+    if conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'removed_file'").fetchone():
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_removed_file_path ON removed_file(relative_path)")
 
 
 def _ensure_window_group_key_index(conn: sqlite3.Connection) -> None:
