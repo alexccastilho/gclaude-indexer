@@ -9,6 +9,16 @@ semantic version: the reported application version (`SYSTEM_VERSION` in
 first bump, and it releases everything the phase 16 block below had been
 carrying as unreleased.
 
+## [2.1.9] - 2026-12-02
+
+Report generation no longer takes hours in a large collection first indexed by an old version. The generated files do not change: nothing has to be sent to the Project again because of this update.
+
+### Fixed
+
+- **"Import and generate reports" read the whole full-text search once for each old file.** A file added to the search before 1.5.9 has no record of where its text is, and since 2.1.7 the reading parts looked that text up by reading the entire search table, once per file: a collection with over a hundred thousand files and a few hundred of those took hours to generate, with no progress shown. The place of the text of those files is now recorded once, in a single pass over the table, at the next generation or extraction, and the run log says how many were recorded. A file whose passages are not in a row keeps no record, so that removing it can never delete another file's text, and all such files are read together in a single pass.
+- **The generation reads only the text of the documents that get reading parts.** The size of each file's text is counted once and kept until the file is indexed again; before, every generation read the text of every file just to count it.
+- **Stop works during the reading parts.** The phase checked for the Stop button only after it ended; it now checks at each file and each part written. A part is always either the old one or the new one, and the next generation writes the ones left.
+
 ## [2.1.8] - 2026-11-29
 
 Fixes from a cross review of 2.1.7. After installing, generate the reports again and send `leitura.md` and `project_instructions.md` to the Project.

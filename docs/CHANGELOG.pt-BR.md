@@ -15,6 +15,16 @@ não por versão semântica: a versão reportada pelo aplicativo
 16. A `1.0.1` é o primeiro incremento, e publica tudo o que o bloco da fase
 16, mais abaixo, vinha carregando como não lançado.
 
+## [2.1.9] - 2026-12-02
+
+A geração dos relatórios deixa de levar horas num acervo grande indexado pela primeira vez por uma versão antiga. Os arquivos gerados não mudam: nada precisa ser reenviado ao Projeto por causa desta atualização.
+
+### Corrigido
+
+- **O "Importar e gerar relatórios" lia a busca de texto completo inteira uma vez para cada arquivo antigo.** Um arquivo incluído na busca antes da 1.5.9 não tem registrado onde o texto dele está, e desde a 2.1.7 a leitura por partes procurava esse texto lendo a tabela inteira da busca, uma vez por arquivo: um acervo com mais de cem mil arquivos e algumas centenas desses levava horas para gerar, sem mostrar andamento. O lugar do texto desses arquivos agora é registrado uma vez só, numa única passada pela tabela, na próxima geração ou extração, e o log de execução diz quantos foram registrados. Um arquivo cujos trechos não estão em sequência fica sem registro, para que removê-lo nunca apague o texto de outro arquivo, e todos esses são lidos juntos numa única passada.
+- **A geração lê só o texto dos documentos que têm partes de leitura.** O tamanho do texto de cada arquivo é contado uma vez e guardado até o arquivo ser indexado de novo; antes, toda geração lia o texto de todos os arquivos só para contá-lo.
+- **O Parar funciona durante as partes de leitura.** A fase só conferia o botão Parar depois de terminar; agora confere a cada arquivo e a cada parte gravada. Uma parte é sempre a antiga ou a nova, e a próxima geração grava as que faltaram.
+
 ## [2.1.8] - 2026-11-29
 
 Correções vindas de uma revisão cruzada da 2.1.7. Depois de instalar, gere os relatórios de novo e envie o `leitura.md` e o `project_instructions.md` ao Projeto.

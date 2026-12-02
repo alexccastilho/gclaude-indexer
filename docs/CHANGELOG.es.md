@@ -15,6 +15,16 @@ por versión semántica: la versión que informa la aplicación
 hasta la fase 16. La `1.0.1` es el primer incremento, y publica todo lo que
 el bloque de la fase 16, más abajo, venía arrastrando como no publicado.
 
+## [2.1.9] - 2026-12-02
+
+La generación de los informes deja de tardar horas en un acervo grande indexado por primera vez con una versión antigua. Los archivos generados no cambian: no hay que reenviar nada al Proyecto por esta actualización.
+
+### Corregido
+
+- **"Importar y generar informes" leía la búsqueda de texto completo entera una vez por cada archivo antiguo.** Un archivo incluido en la búsqueda antes de la 1.5.9 no tiene registrado dónde está su texto, y desde la 2.1.7 la lectura por partes buscaba ese texto leyendo la tabla entera de la búsqueda, una vez por archivo: un acervo con más de cien mil archivos y unos cientos de esos tardaba horas en generar, sin mostrar avance. El lugar del texto de esos archivos ahora se registra una sola vez, en una única pasada por la tabla, en la próxima generación o extracción, y el registro de ejecución dice cuántos se registraron. Un archivo cuyos fragmentos no están seguidos queda sin registro, para que eliminarlo nunca borre el texto de otro archivo, y todos esos se leen juntos en una única pasada.
+- **La generación lee solo el texto de los documentos que tienen partes de lectura.** El tamaño del texto de cada archivo se cuenta una vez y se guarda hasta que el archivo se indexa de nuevo; antes, cada generación leía el texto de todos los archivos solo para contarlo.
+- **Detener funciona durante las partes de lectura.** La fase solo comprobaba el botón Detener después de terminar; ahora lo comprueba en cada archivo y en cada parte grabada. Una parte es siempre la antigua o la nueva, y la próxima generación graba las que faltaron.
+
 ## [2.1.8] - 2026-11-29
 
 Correcciones surgidas de una revisión cruzada de la 2.1.7. Después de instalar, genere los informes de nuevo y envíe `leitura.md` y `project_instructions.md` al Proyecto.

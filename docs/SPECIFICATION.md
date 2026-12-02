@@ -616,6 +616,18 @@ user entered in the New Project form.
 > time; deleting the project removes only part files and the marker; a
 > folder move carries `leitura/` only when it holds nothing else; turning
 > the option off deletes the parts and the map.
+> The plan never looks a file's text up by `file_id` alone, which is an
+> UNINDEXED column of `fulltext` and costs a scan of the whole table per
+> file (2.1.9). Before the plan, `fulltext.backfill_ranges` records in one
+> scan the rowid range of every file indexed before 1.5.9
+> (`log.fulltext.ranges_backfilled`; also at the start of `index_pending`),
+> only when the file's passages are consecutive rowids, since
+> `remove_file` deletes by range; the files left without a range are read
+> together in one scan. `fulltext_file.text_chars` keeps the size of each
+> file's text, counted from the text the plan itself read and gone when
+> the file is indexed again (`_store_passages` writes a new row), so later
+> generations read only the text of the documents that get parts.
+> `should_stop` is checked at each file of the plan and each part written.
 
 > **Cited acts and topic search (1.8.0).** The per-group legislation file
 > of 1.5.14 to 1.7.5 (`legislacao-<group>.md`, with its `planalto_in_package`
