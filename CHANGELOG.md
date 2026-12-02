@@ -11,7 +11,7 @@ carrying as unreleased.
 
 ## [2.1.10] - 2026-12-02
 
-A document deleted from the source folder leaves the index, and the reports, without anyone having to confirm it. What is already classified and was not touched is not classified again.
+A document deleted from the source folder leaves the index, and the reports, without anyone having to confirm it. The groups the change did not reach keep their classification; in a group that lost a document, the sections from that document on are classified again.
 
 ### Changed
 

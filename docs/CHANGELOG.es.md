@@ -17,7 +17,7 @@ el bloque de la fase 16, más abajo, venía arrastrando como no publicado.
 
 ## [2.1.10] - 2026-12-02
 
-Un documento borrado de la carpeta de origen sale del índice, y de los informes, sin que nadie tenga que confirmarlo. Lo que ya está clasificado y no se tocó no se clasifica de nuevo.
+Un documento borrado de la carpeta de origen sale del índice, y de los informes, sin que nadie tenga que confirmarlo. Los grupos que el cambio no alcanzó conservan la clasificación; en un grupo que perdió un documento, los tramos desde ese documento en adelante se clasifican de nuevo.
 
 ### Cambiado
 

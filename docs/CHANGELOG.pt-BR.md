@@ -17,7 +17,7 @@ não por versão semântica: a versão reportada pelo aplicativo
 
 ## [2.1.10] - 2026-12-02
 
-Um documento apagado da pasta de origem sai do índice, e dos relatórios, sem ninguém precisar confirmar. O que já está classificado e não foi tocado não é classificado de novo.
+Um documento apagado da pasta de origem sai do índice, e dos relatórios, sem ninguém precisar confirmar. Os grupos que a mudança não alcançou mantêm a classificação; num grupo que perdeu um documento, os trechos daquele documento em diante são classificados de novo.
 
 ### Alterado
 
