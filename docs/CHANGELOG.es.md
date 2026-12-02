@@ -15,6 +15,20 @@ por versión semántica: la versión que informa la aplicación
 hasta la fase 16. La `1.0.1` es el primer incremento, y publica todo lo que
 el bloque de la fase 16, más abajo, venía arrastrando como no publicado.
 
+## [2.1.10] - 2026-12-02
+
+Un documento borrado de la carpeta de origen sale del índice, y de los informes, sin que nadie tenga que confirmarlo. Lo que ya está clasificado y no se tocó no se clasifica de nuevo.
+
+### Cambiado
+
+- **Un documento quitado sale del índice por sí solo.** Hasta la 2.1.9 solo salía por "Actualizar acervo": "Importar y generar informes" y las etapas de la pantalla Ejecución seguían con él, y los informes listaban archivos que ya no existían. Ahora la etapa de exploración quita lo que salió de la carpeta, como ya hacía con lo nuevo o modificado, e "Importar y generar informes" lo quita antes de generar. Solo los grupos en que estaban los documentos quitados vuelven al modelo.
+- **"Importar y generar informes" dice lo que falta por leer.** Cuando la carpeta de origen tiene documentos nuevos o modificados, el registro de ejecución dice cuántos aún no están en los informes y señala "Ejecutar todo hasta la clasificación".
+
+### Corregido
+
+- **Sacar una carpeta grande del acervo ya no tarda días.** Por cada documento quitado, la eliminación leía la tabla de archivos entera, en busca de copias del mismo contenido. Ahora las encuentra por un índice, creado al abrir el proyecto.
+- **Una carpeta que no pudo listarse no es una carpeta con documentos quitados.** El recorrido saltaba en silencio una subcarpeta ilegible, y el plan de actualización proponía quitar todos sus documentos. Esos documentos ahora aparecen como "no pudieron comprobarse" y siguen en el índice. Y ninguna eliminación se apoya en un solo listado: antes de dar un documento por quitado, su carpeta se lista una segunda vez, y solo sale del índice si ese listado responde y no lo trae. Una carpeta de origen ausente, vacía o sin respuesta sigue sin quitar nada; "Importar y generar informes" genera entonces con el índice tal como está y lo avisa en el registro de ejecución.
+
 ## [2.1.9] - 2026-12-02
 
 La generación de los informes deja de tardar horas en un acervo grande indexado por primera vez con una versión antigua. Los archivos generados no cambian: no hay que reenviar nada al Proyecto por esta actualización.

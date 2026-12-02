@@ -15,6 +15,20 @@ não por versão semântica: a versão reportada pelo aplicativo
 16. A `1.0.1` é o primeiro incremento, e publica tudo o que o bloco da fase
 16, mais abaixo, vinha carregando como não lançado.
 
+## [2.1.10] - 2026-12-02
+
+Um documento apagado da pasta de origem sai do índice, e dos relatórios, sem ninguém precisar confirmar. O que já está classificado e não foi tocado não é classificado de novo.
+
+### Alterado
+
+- **Documento removido sai do índice sozinho.** Até a 2.1.9 ele só saía pelo "Atualizar acervo": o "Importar e gerar relatórios" e as etapas da tela Execução seguiam com ele, e os relatórios listavam arquivos que não existiam mais. Agora a etapa de varredura tira o que saiu da pasta, como já fazia com o que é novo ou alterado, e o "Importar e gerar relatórios" tira antes de gerar. Só os grupos em que os documentos removidos estavam voltam ao modelo.
+- **O "Importar e gerar relatórios" diz o que ainda falta ler.** Quando a pasta de origem tem documentos novos ou alterados, o log de execução diz quantos ainda não estão nos relatórios e aponta o "Rodar tudo até a classificação".
+
+### Corrigido
+
+- **Tirar uma pasta grande do acervo não leva mais dias.** Para cada documento removido, a remoção lia a tabela de arquivos inteira, à procura de cópias do mesmo conteúdo. Agora as encontra por um índice, criado quando o projeto é aberto.
+- **Pasta que não pôde ser listada não é pasta com documentos removidos.** A caminhada pulava em silêncio uma subpasta ilegível, e o plano de atualização propunha remover todos os documentos dela. Esses documentos agora aparecem como "não puderam ser conferidos" e ficam no índice. E nenhuma remoção se apoia numa listagem só: antes de um documento ser dado como removido, a pasta dele é listada uma segunda vez, e ele só sai do índice se essa listagem responder e não o trouxer. Pasta de origem ausente, vazia ou sem resposta continua não removendo nada; o "Importar e gerar relatórios" então gera com o índice como está e avisa no log de execução.
+
 ## [2.1.9] - 2026-12-02
 
 A geração dos relatórios deixa de levar horas num acervo grande indexado pela primeira vez por uma versão antiga. Os arquivos gerados não mudam: nada precisa ser reenviado ao Projeto por causa desta atualização.

@@ -281,7 +281,14 @@ collection on every open would force the client to download files nobody
 asked for; the hash still decides, because Drive rewrites modification
 times on files whose content never changed. If the source folder cannot be
 read — missing, or empty while the index is not — the plan is an error,
-never a proposal to remove everything.
+never a proposal to remove everything. A file under a subfolder whose
+listing failed is reported as unverified, never as removed, and every removal is confirmed by a second listing of the file's folder (2.1.10).
+
+Since 2.1.10 the plan is also applied without the confirmation screen: the
+scan step applies it whole (new, edited and removed), and "Import and
+generate reports" applies its removals before generating, so no report
+lists a document that left the folder. New and edited documents wait for
+the steps, and the run log says how many.
 
 *Invalidation — transactional.* Deletes the windows the change invalidates
 and the pages that must be renumbered, removes files that vanished

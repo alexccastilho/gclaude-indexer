@@ -9,6 +9,20 @@ semantic version: the reported application version (`SYSTEM_VERSION` in
 first bump, and it releases everything the phase 16 block below had been
 carrying as unreleased.
 
+## [2.1.10] - 2026-12-02
+
+A document deleted from the source folder leaves the index, and the reports, without anyone having to confirm it. What is already classified and was not touched is not classified again.
+
+### Changed
+
+- **A removed document leaves the index by itself.** Up to 2.1.9 it left only through "Update collection": "Import and generate reports" and the steps of the Execution screen went on with it, and the reports listed files that no longer existed. Now the scan step removes what left the folder, as it already did with what is new or changed, and "Import and generate reports" removes it before generating. Only the groups the removed documents were in go back to the model.
+- **"Import and generate reports" says what is still to be read.** When the source folder has new or changed documents, the run log says how many are not in the reports yet and points to "Run everything up to classification".
+
+### Fixed
+
+- **Taking a large folder out of the collection no longer takes days.** For each removed document the removal read the whole file table, looking for copies of the same content. It now finds them by an index, created when the project is opened.
+- **A folder that could not be listed is not a folder whose documents were removed.** The walk skipped an unreadable subfolder in silence, and the update plan proposed removing every document in it. Those documents now show as "could not be checked" and stay in the index. And no removal rests on a single listing: before a document is taken for removed, its folder is listed a second time, and it leaves the index only if that listing answers and does not have it. A source folder that is missing, empty or not answering still removes nothing; "Import and generate reports" then generates from the index as it is and says so in the run log.
+
 ## [2.1.9] - 2026-12-02
 
 Report generation no longer takes hours in a large collection first indexed by an old version. The generated files do not change: nothing has to be sent to the Project again because of this update.
