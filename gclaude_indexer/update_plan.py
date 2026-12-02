@@ -54,11 +54,13 @@ from .events import record_event
 from .file_status import DUPLICATE, OUT_OF_INDEX, SKIPPED, STALE_PAGES_EXEMPT, in_params, is_waiting_component
 from .file_types import (
     HEAD_BYTES, MESSAGE_PAGE_CATEGORIES, READ_AS_PDF_CATEGORIES, SIGNED_CATEGORY, category_of_extension,
-    index_decision, is_extension_allowed, name_decision, needs_head,
+    index_decision, is_extension_allowed, is_system_file, name_decision, needs_head,
 )
 from .paths import natural_sort_key
 from .run_control import checkpoint
-from .source_folder import SourceFolderStalled, compute_hash, derive_group_key, relative_text, walk_source_stats
+from .source_folder import (
+    SourceFolderStalled, _list_folder, compute_hash, derive_group_key, relative_text, walk_source_stats,
+)
 from .windows_prep import sanitize_group_name, window_key, window_spans
 from .worker_pool import CallTimedOut, DaemonThreadExecutor, call_with_deadline, deadline_for_size
 
@@ -243,10 +245,8 @@ def detect_changes(
     Raises `SourceFolderUnavailable` when the source folder is missing, or
     empty while the index is not.
 
-    `include_removed=False` reports no removal at all — the Execution
-    screen's scan applies what changed by itself, but deleting a document
-    from the index stays a decision the person confirms on the update
-    screen. `listed`: the walk the caller already made
+    `include_removed=False` reports no removal at all. `listed`: the walk
+    the caller already made
     (`source_folder.walk_source_stats`), so the folder is not walked twice.
 
     `unverified`: recebe o caminho de cada arquivo cujo tamanho ou data
@@ -263,13 +263,17 @@ def detect_changes(
     if unverified is None:
         unverified = []
     source_dir = Path(config.source_folder)
-    if not source_dir.is_dir():
-        raise SourceFolderUnavailable(str(source_dir))
+    try:
+        if not source_dir.is_dir():
+            raise SourceFolderUnavailable(str(source_dir))
+        root = source_dir.resolve()
+    except OSError:
+        raise SourceFolderUnavailable(str(source_dir)) from None
 
     if listed is None:
         output_dir = Path(config.output_folder).resolve()
         try:
-            listed = walk_source_stats(source_dir.resolve(), output_dir, should_stop=should_stop)
+            listed = walk_source_stats(root, output_dir, should_stop=should_stop)
         except SourceFolderStalled:
             # A folder that never answered is a folder we cannot see,
             # and an unseen folder must never read as "its files were removed".
@@ -277,6 +281,8 @@ def detect_changes(
     # A walk cut short by Stop is a partial folder: it must never be read as
     # "the rest was removed".
     checkpoint(should_stop)
+    if getattr(listed, "incomplete", False):
+        raise SourceFolderUnavailable(str(source_dir))
 
     known = {
         row["relative_path"]: row
@@ -306,7 +312,6 @@ def detect_changes(
     entries: list[tuple[str, int, float]] = []
     seen: set[str] = set()
 
-    root = source_dir.resolve()
     for path, size, mtime in listed:
         # Size and time come from the folder listing itself. One
         # `stat` per file took minutes on a Drive collection with over a
@@ -412,12 +417,75 @@ def detect_changes(
         changes.append(FileChange(relative_path, "generated", Path(relative_path).name, 0))
 
     if include_removed:
+        # 2.1.10: a file the walk could not see (its folder did not list,
+        # its size could not be read) is not a removed file. It is left as
+        # it is and checked again on the next run.
+        unread_files = {path.casefold() for path in getattr(listed, "unread_files", ())}
+        unread_folders = [
+            folder.strip("/").casefold() + "/" if folder.strip("/") else ""
+            for folder in getattr(listed, "unread_folders", ())
+        ]
+        candidates = []
         for relative_path in sorted(set(known) - seen - generated):
+            folded = relative_path.casefold()
+            if folded in unread_files or any(folded.startswith(prefix) for prefix in unread_folders):
+                unverified.append(relative_path)
+                continue
+            candidates.append(relative_path)
+        gone = _confirmed_gone(root, candidates, should_stop)
+        for relative_path in candidates:
+            if relative_path not in gone:
+                unverified.append(relative_path)
+                continue
             changes.append(
                 FileChange(relative_path, "removed", Path(relative_path).name, 0)
             )
 
     return changes, unchanged, _fingerprint(entries, read_changed)
+
+
+def _confirmed_gone(root: Path, candidates: list[str], should_stop=None) -> set[str]:
+    """Which of the files the walk did not find are really gone (2.1.10).
+
+    Since 2.1.10 a removal is applied without a confirmation screen, so one
+    listing is not taken at its word: a Drive folder that answered a
+    listing with fewer files than it has would cost the classification of
+    every one of them. Each candidate's folder is listed a second time,
+    once per folder. A file is gone when that listing answers and does not
+    have it, or when the folder itself is confirmed gone the same way, up
+    to the source folder. A folder that does not answer, or a file that is
+    there after all, confirms nothing: the caller reports it as unverified
+    and the next run looks again.
+    """
+    listings: dict[str, set[str] | None] = {}
+
+    def names(folder: str) -> set[str] | None:
+        if folder not in listings:
+            checkpoint(should_stop)
+            try:
+                found = {entry.name.casefold() for entry in _list_folder(root / folder if folder else root)}
+            except FileNotFoundError:
+                parent, _slash, name = folder.rpartition("/")
+                above = names(parent) if folder else None
+                found = set() if above is not None and name.casefold() not in above else None
+            except (OSError, SourceFolderStalled):
+                found = None
+            listings[folder] = found
+        return listings[folder]
+
+    gone: set[str] = set()
+    for number, relative_path in enumerate(candidates):
+        if number % 500 == 0:
+            checkpoint(should_stop)
+        folder, _slash, name = relative_path.rpartition("/")
+        present = names(folder)
+        if present is None:
+            continue
+        # A name the walk leaves out on purpose (a system file) is in the
+        # folder and is still a removal from the index.
+        if name.casefold() not in present or is_system_file(root / relative_path):
+            gone.add(relative_path)
+    return gone
 
 
 def _now_indexable(path: Path, config: ProjectConfig) -> bool | None:

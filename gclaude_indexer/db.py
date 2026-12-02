@@ -450,6 +450,13 @@ def _ensure_file_group_key_index(conn: sqlite3.Connection) -> None:
     columns = {row[1] for row in conn.execute("PRAGMA table_info(file)").fetchall()}
     if "group_key" in columns:
         conn.execute("CREATE INDEX IF NOT EXISTS idx_file_group_key ON file(group_key)")
+    # 2.1.10: removing a document asks whether another one holds the same
+    # bytes and which copies leaned on it (`invalidation._apply`), by
+    # `file.sha256`. Without an index each removed document read the whole
+    # file table: a folder of a hundred thousand files taken out of the
+    # collection was days of reading.
+    if "sha256" in columns:
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_file_sha256 ON file(sha256)")
 
 
 def _ensure_window_group_key_index(conn: sqlite3.Connection) -> None:

@@ -128,10 +128,20 @@ class SourceListing(list):
     1.x antigo indexou dali."""
 
     skipped_folders: list[str]
+    # 2.1.10: what the walk could not see, as text relative to the source,
+    # with `/`: a folder whose listing failed, a file whose size could not
+    # be read. The update plan never reads these as removed.
+    unread_folders: list[str]
+    unread_files: list[str]
+    # The walk was cut short by Stop: what it lists is part of the folder.
+    incomplete: bool
 
-    def __init__(self, items=(), skipped_folders=()):
+    def __init__(self, items=(), skipped_folders=(), unread_folders=(), unread_files=(), incomplete=False):
         super().__init__(items)
         self.skipped_folders = list(skipped_folders)
+        self.unread_folders = list(unread_folders)
+        self.unread_files = list(unread_files)
+        self.incomplete = incomplete
 
 
 def walk_source_stats(
@@ -160,19 +170,28 @@ def walk_source_stats(
     output_dir = output_dir.resolve()
     found: list[SourceFile] = []
     skipped: list[str] = []
+    unread_folders: list[str] = []
+    unread_files: list[str] = []
+    incomplete = False
     pending = [source_dir]
     while pending:
         if should_stop is not None and should_stop():
+            incomplete = True
             break
         current = pending.pop()
-        if current.resolve() == output_dir:
-            if current != source_dir:
-                skipped.append(relative_text(current, source_dir).replace(os.sep, "/"))
-            continue
         try:
+            if current.resolve() == output_dir:
+                if current != source_dir:
+                    skipped.append(relative_text(current, source_dir).replace(os.sep, "/"))
+                continue
             entries = _list_folder(current)
         except OSError:
-            continue  # unreadable folder: same as `rglob`, which skips it
+            # Unreadable folder: skipped, as `rglob` does, but remembered,
+            # so that its files are not taken for removed ones.
+            unread_folders.append(
+                "" if current == source_dir else relative_text(current, source_dir).replace(os.sep, "/")
+            )
+            continue
         # Saída gerada de qualquer projeto (`project.db`) ou de um Conjunto
         # (marcador) nunca é documento. A pasta de origem em si não entra
         # na regra: pular a raiz esvaziaria o acervo inteiro.
@@ -188,6 +207,11 @@ def walk_source_stats(
                     continue
                 info = entry.stat()
             except OSError:
+                # Whether it is a file or a folder may be the very thing
+                # that could not be read: remembered as both.
+                unread = relative_text(Path(entry.path), source_dir).replace(os.sep, "/")
+                unread_files.append(unread)
+                unread_folders.append(unread)
                 continue
             path = Path(entry.path)
             if is_system_file(path):
@@ -196,7 +220,7 @@ def walk_source_stats(
             if on_found is not None:
                 on_found(len(found))
     found.sort(key=lambda item: relative_text(item.path, source_dir).lower())
-    return SourceListing(found, skipped)
+    return SourceListing(found, skipped, unread_folders, unread_files, incomplete)
 
 
 def walk_source_files(

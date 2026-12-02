@@ -101,6 +101,8 @@ class InvalidationResult:
     files_reset: int = 0
     files_renumbered: int = 0
     files_reconverted: int = 0
+    # 2.1.10: copies released because their original left (see `_apply`).
+    copies_released: int = 0
 
 
 def _window_file_name(key: str) -> str | None:
@@ -428,10 +430,14 @@ def apply_pending_changes(
     changed. What this misses (a file the plan could not read in time) the
     scan now discards itself (`discard_changed_file`).
 
-    Never to what was removed (`include_removed=False`): a document that
-    vanished from the folder — a Drive that blinked, a disconnected disk —
-    leaves the index only when the person confirms it on the update
-    screen. Nor is there a fingerprint to check: nobody was shown a plan.
+    2.1.10: also to what was removed. Up to 2.1.9 a document that left the
+    folder stayed in the index, and in every report, until the person
+    confirmed it on the update screen. What protects the index from a
+    Drive that blinked or a disconnected disk is the walk itself: a source
+    folder that is missing, empty or never answers raises
+    `SourceFolderUnavailable`, and a file under a folder that failed to
+    list is "unverified", never removed (`detect_changes`). There is no
+    fingerprint to check: nobody was shown a plan.
 
     Also repairs a database 1.10.2 already left in that state: a file
     waiting to be read with pages of its own is "changed" for the plan
@@ -444,16 +450,30 @@ def apply_pending_changes(
     if conn.execute("SELECT 1 FROM file LIMIT 1").fetchone() is None:
         return None
     current = build_update_plan(
-        conn, config, language=language, should_stop=should_stop,
-        include_removed=False, listed=listed,
+        conn, config, language=language, should_stop=should_stop, listed=listed,
     )
-    # Only a changed file or a touched group has anything to discard. A
-    # document new to a group of its own needs no invalidation, and an
-    # "update applied" line on every run that found one would only be noise.
+    # Only a changed or removed file or a touched group has anything to
+    # discard. A document new to a group of its own needs no invalidation,
+    # and an "update applied" line on every run that found one would only
+    # be noise.
     result = None
-    if current.changed or current.groups or current.generated:
+    if current.changed or current.removed or current.groups or current.generated:
         checkpoint(should_stop)
         result = _apply(conn, config, current, language)
+        if result.copies_released:
+            # A removed original releases its copies (`_apply`), and each
+            # copy is now a new document of its own group. The scan that
+            # follows records it, so the windows of that group have to be
+            # discarded here, before it: a second plan sees the copy as new.
+            again = build_update_plan(
+                conn, config, language=language, should_stop=should_stop, listed=listed,
+            )
+            if again.changed or again.removed or again.groups or again.generated:
+                checkpoint(should_stop)
+                second = _apply(conn, config, again, language)
+                for name in ("windows_deleted", "windows_orphaned", "items_pruned", "prune_failures",
+                             "pages_deleted", "files_reset", "files_renumbered", "files_reconverted"):
+                    setattr(result, name, getattr(result, name) + getattr(second, name))
     # Uma vez por execução (revisão, achado 6): só a da etapa de varredura
     # avisa; a da extração passa `warn_unverified=False`. Depois de `_apply`
     # e protegido, como em `apply_update_plan`.
@@ -463,6 +483,47 @@ def apply_pending_changes(
         except (sqlite3.Error, OSError):
             pass
     return result
+
+
+def apply_removed_files(
+    conn: sqlite3.Connection,
+    config: ProjectConfig,
+    *,
+    language: str | None = None,
+    should_stop=None,
+) -> tuple[InvalidationResult | None, int]:
+    """What "Import and generate reports" applies before it generates
+    (2.1.10): the documents that left the source folder leave the index,
+    so that no report lists a file that no longer exists.
+
+    Only removals: a new or changed document has to be read by the steps
+    of the Execution screen, and discarding its pages here would take it
+    out of the reports until then. Returns the result (`None` when nothing
+    was removed) and how many new or changed documents wait for that run.
+
+    Raises `SourceFolderUnavailable` like every plan.
+    """
+    if conn.execute("SELECT 1 FROM file LIMIT 1").fetchone() is None:
+        return None, 0
+    unverified: list[str] = []
+    changes, unchanged, fingerprint = detect_changes(
+        conn, config, should_stop=should_stop, unverified=unverified,
+    )
+    waiting = sum(1 for change in changes if change.kind in ("new", "changed"))
+    leaving = [change for change in changes if change.kind in ("removed", "generated")]
+    result = None
+    if leaving:
+        current = plan_from_changes(
+            conn, config, leaving, unchanged, fingerprint, language=language,
+            unverified=tuple(unverified),
+        )
+        checkpoint(should_stop)
+        result = _apply(conn, config, current, language)
+    try:
+        _warn_unverified(conn, UpdatePlan((), (), (), (), unchanged, fingerprint, unverified=tuple(unverified)), language)
+    except (sqlite3.Error, OSError):
+        pass
+    return result, waiting
 
 
 def discard_changed_file(
@@ -638,6 +699,7 @@ def _apply(
             ).fetchall():
                 conn.execute("DELETE FROM file WHERE id = ?", (copy["id"],))
                 released_copies.append(copy["relative_path"])
+                result.copies_released += 1
         result.files_removed = _record_removals(conn, current)
         result.files_generated = len(current.generated)
 

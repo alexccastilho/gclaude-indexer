@@ -14,6 +14,7 @@ from __future__ import annotations
 import hmac
 import os
 import secrets
+import sqlite3
 import sys
 import threading
 import time
@@ -26,8 +27,10 @@ from ..artifacts import generate_all_artifacts
 from ..classification import record_windows_without_lines, requeue_windows_without_lines
 from ..config import ProjectConfig
 from ..db import WRITER_TIMEOUT_SECONDS
-from ..events import list_events
+from ..events import list_events, record_event
 from ..import_items import import_and_consolidate
+from ..invalidation import apply_removed_files
+from ..update_plan import SourceFolderUnavailable
 from ..windows_prep import cleanup_legacy_window_files
 from ..paths import suggest_output_folder
 from ..resources import latest_sample
@@ -499,6 +502,29 @@ def project_activity(request: Request, project_id: int) -> dict:
     }
 
 
+def _drop_removed_documents(conn, config, language, should_stop) -> None:
+    """2.1.10: before the reports are generated, the documents that left
+    the source folder leave the index (`invalidation.apply_removed_files`).
+    An unreachable source folder removes nothing, and the reports are
+    generated from the index as it is, with a line in the log saying so."""
+    def warn(key: str, params: dict) -> None:
+        # A busy database on a notice does not stop the generation.
+        try:
+            record_event(conn, "update", "warning", key, params, language=language)
+        except (sqlite3.Error, OSError):
+            pass
+
+    try:
+        result, waiting = apply_removed_files(conn, config, language=language, should_stop=should_stop)
+    except SourceFolderUnavailable:
+        warn("log.update.source_unavailable", {})
+        return
+    if result is not None and result.windows_deleted:
+        warn("log.update.windows_waiting", {"count": result.windows_deleted})
+    if waiting:
+        warn("log.update.waiting_run", {"count": waiting})
+
+
 @router.post("/projects/{project_id}/import-and-generate", response_class=HTMLResponse)
 def import_and_generate(request: Request, project_id: int):
     """Starts the import and the generation in the background and
@@ -513,6 +539,7 @@ def import_and_generate(request: Request, project_id: int):
 
     def work(should_stop):
         with _open_project(project_id) as (_entry, config, conn):
+            _drop_removed_documents(conn, config, language, should_stop)
             try:
                 import_and_consolidate(conn, config, language=language, should_stop=should_stop)
             finally:

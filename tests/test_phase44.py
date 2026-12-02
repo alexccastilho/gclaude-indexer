@@ -12,8 +12,8 @@ The scan used to send it back to 'discovered' without deleting its pages,
 and the next extraction stopped on `UNIQUE constraint failed: page.file_id,
 page.number`. Only the "Update" button discarded pages, search passages and
 windows. The scan step now applies the same invalidation to what changed
-(never to what was removed: that still needs the person's confirmation),
-and a database already left in the broken state is repaired.
+(and, since 2.1.10, to what was removed), and a database already left in
+the broken state is repaired.
 """
 
 from __future__ import annotations
@@ -134,7 +134,9 @@ def test_banco_ja_quebrado_pela_versao_anterior_e_reparado(tmp_path):
     assert search(conn, "extraordinária")[1] == 1
 
 
-def test_documento_removido_continua_pedindo_confirmacao(tmp_path):
+def test_documento_removido_sai_do_indice_na_execucao(tmp_path):
+    """2.1.10: até a 2.1.9 ele só saía pela tela de atualização, e ficava
+    em todos os relatórios até lá."""
     origem, config, conn = _projeto(tmp_path)
     _gravar(origem / "pasta" / "a.txt", "Portaria de nomeação.")
     _gravar(origem / "pasta" / "b.txt", "Portaria de exoneração.")
@@ -143,8 +145,10 @@ def test_documento_removido_continua_pedindo_confirmacao(tmp_path):
     (origem / "pasta" / "b.txt").unlink()
     _executar(conn, config)
 
-    assert _texto(conn, "b.txt") == [("Portaria de exoneração.",)]
-    assert conn.execute("SELECT COUNT(*) FROM removed_file").fetchone()[0] == 0
+    assert _texto(conn, "b.txt") == []
+    assert _texto(conn, "a.txt") == [("Portaria de nomeação.",)]
+    assert search(conn, "exoneração")[1] == 0
+    assert conn.execute("SELECT COUNT(*) FROM removed_file").fetchone()[0] == 1
 
 
 def _projeto_janelas_pequenas(tmp_path, nomes):
