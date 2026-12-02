@@ -287,6 +287,59 @@ def remove_file(conn: sqlite3.Connection, file_id: int) -> None:
     conn.execute("DELETE FROM fulltext_file WHERE file_id = ?", (file_id,))
 
 
+def backfill_ranges(conn: sqlite3.Connection, should_stop: Callable[[], bool] | None = None) -> int:
+    """2.1.9: records the rowid range of the files indexed before 1.5.9,
+    reading the table once for all of them. Returns how many got one.
+
+    Without the range, every read or removal of such a file scans the whole
+    table (`file_id` is UNINDEXED), once per file: the report generation of a
+    large collection with a few hundred of them read the table hundreds of
+    times, for hours.
+
+    A range is recorded only when the file's passages are consecutive
+    rowids: `remove_file` deletes by range, and a range that covered
+    another file's passages would delete them. A file whose passages are
+    interleaved with another's keeps NULL and is read the old way. A file
+    with no passage at all gets an empty range, like one indexed without
+    text."""
+    from .run_control import checkpoint
+
+    pending = {row[0] for row in conn.execute("SELECT file_id FROM fulltext_file WHERE first_rowid IS NULL")}
+    if not pending:
+        return 0
+    found: dict[int, list[int]] = {}
+    for number, (rowid, file_id) in enumerate(conn.execute("SELECT rowid, file_id FROM fulltext")):
+        if number % 50_000 == 0:
+            checkpoint(should_stop)
+        if file_id not in pending:
+            continue
+        span = found.get(file_id)
+        if span is None:
+            found[file_id] = [rowid, rowid, 1]
+        else:
+            span[0] = min(span[0], rowid)
+            span[1] = max(span[1], rowid)
+            span[2] += 1
+    ranges = [(1, 0, file_id) for file_id in pending if file_id not in found]
+    ranges += [
+        (first, last, file_id) for file_id, (first, last, count) in found.items() if count == last - first + 1
+    ]
+    if not ranges:
+        return 0
+    try:
+        conn.executemany("UPDATE fulltext_file SET first_rowid = ?, last_rowid = ? WHERE file_id = ?", ranges)
+        conn.commit()
+    except sqlite3.Error:
+        conn.rollback()
+        raise
+    return len(ranges)
+
+
+def record_ranges_backfilled(conn: sqlite3.Connection, count: int, step: str, language: str | None) -> None:
+    if count:
+        record_event(conn, step, "info", "log.fulltext.ranges_backfilled", {"count": count}, language=language)
+
+
 def _store_passages(conn: sqlite3.Connection, row, passages) -> int:
     """Stores one file's passages under consecutive rowids and records the
     range, so `remove_file` never has to scan the table.
@@ -403,6 +456,9 @@ def index_pending(
     started = time.monotonic()
     result = IndexingResult()
     backfill_trigram(conn)
+    # Before the writes: `_store_passages` removes the file first, and a
+    # file without a range costs a scan of the whole table to remove.
+    record_ranges_backfilled(conn, backfill_ranges(conn), "extraction", language)
     rows = pending_files(conn)
     # One commit per batch (`BatchWriter`; 1.5.9: every 3 s),
     # not per file — on a Drive-synced database each commit costs a round

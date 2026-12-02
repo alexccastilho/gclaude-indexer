@@ -837,18 +837,20 @@ def _copy_lines(entradas: list[CopyEntry], t) -> list[str]:
 _reading_written: ContextVar[object | None] = ContextVar("reading_written", default=None)
 
 
-def _reading_entries(conn, config: ProjectConfig, language: str):
+def _reading_entries(conn, config: ProjectConfig, language: str, should_stop=None):
     """Grava as partes (`reading_parts.write_parts`) e devolve o resultado;
     com a leitura desligada, apaga a pasta e o mapa."""
-    from . import reading_parts
+    from . import fulltext, reading_parts
 
     if not config.reading_parts:
         # O mapa sai por `generate_reading_md` (`_remove_output`), para
         # entrar na lista do que tirar do Projeto.
         reading_parts.remove_reading(config.output_folder, remove_map=False)
         return None
+    # 2.1.9: antes do plano, que lê o texto pela faixa de cada arquivo.
+    fulltext.record_ranges_backfilled(conn, fulltext.backfill_ranges(conn, should_stop), "import", language)
     try:
-        resultado = reading_parts.write_parts(conn, config, language)
+        resultado = reading_parts.write_parts(conn, config, language, should_stop)
     except reading_parts.ReadingFolderUnsafe as exc:
         record_event(
             conn, "import", "error", "log.reading.unsafe_folder", {"path": str(exc)}, language=language,
@@ -2209,7 +2211,7 @@ def _generate_all(conn, config: ProjectConfig, language: str, should_stop=None) 
     checkpoint(should_stop)
     # 2.1.7: as partes antes das instruções, que só falam delas quando o
     # mapa existe.
-    _reading_written.set(_reading_entries(conn, config, language))
+    _reading_written.set(_reading_entries(conn, config, language, should_stop))
     written = {
         "index": indices[0],
         "timeline": timelines[0],

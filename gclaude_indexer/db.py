@@ -171,7 +171,11 @@ CREATE TABLE IF NOT EXISTS fulltext_file (
     -- 1.5.9: the file's passages are rowids first..last of `fulltext`,
     -- so removing it never scans the table (`fulltext.remove_file`).
     first_rowid INTEGER,
-    last_rowid  INTEGER
+    last_rowid  INTEGER,
+    -- 2.1.9: the characters of the file's whole text, counted the first
+    -- time the reading parts read it (`reading_parts.plan_entries`), so the
+    -- next generations decide without reading the text. NULL = not counted.
+    text_chars  INTEGER
 );
 -- The Execution screen counts windows by status every two seconds, and
 -- review.md lists the error events: both scanned the whole table.
@@ -475,6 +479,10 @@ def _ensure_fulltext_file_range_columns(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE fulltext_file ADD COLUMN first_rowid INTEGER")
     if columns and "last_rowid" not in columns:
         conn.execute("ALTER TABLE fulltext_file ADD COLUMN last_rowid INTEGER")
+    # 2.1.9: see the column in `SCHEMA_SQL`. A file indexed again gets a new
+    # row (`fulltext._store_passages`), so the count never outlives its text.
+    if columns and "text_chars" not in columns:
+        conn.execute("ALTER TABLE fulltext_file ADD COLUMN text_chars INTEGER")
 
 
 def _ensure_file_ocr_failed_index(conn: sqlite3.Connection) -> None:

@@ -37,6 +37,7 @@ from .config import READING_PART_CHARS_MAX, READING_PART_CHARS_MIN, ProjectConfi
 from .file_status import CONVERSION_SUCCEEDED, in_params
 from .i18n import translate
 from .output_names import LEITURA_FOLDER, LEITURA_MAP_FILENAME
+from .run_control import checkpoint
 
 # Gatilhos medidos no acervo de referência: acima disto o conector não
 # devolve o original inteiro (ou devolve devagar demais para conferir).
@@ -181,27 +182,36 @@ def _marker(page: Page, last: Page | None = None, cont: bool = False) -> str:
     return f"--- {page_range(page, last)}{' (cont.)' if cont else ''} ---"
 
 
-def _file_text(conn: sqlite3.Connection, file_id: int) -> list[tuple[str, str]] | None:
-    """As passagens do arquivo, `(locator, texto)`, na ordem; `None` quando a
-    busca por tema ainda não tem o arquivo."""
-    span = conn.execute(
-        "SELECT first_rowid, last_rowid FROM fulltext_file WHERE file_id = ?", (file_id,)
-    ).fetchone()
-    if span is None:
-        return None
-    first, last = span
-    if first is None:
-        rows = conn.execute(
-            "SELECT locator, text FROM fulltext WHERE file_id = ? ORDER BY rowid", (file_id,)
-        ).fetchall()
-    elif last is None or last < first:
+def _ranged_text(conn: sqlite3.Connection, file_id: int, first: int, last: int | None) -> list[tuple[str, str]]:
+    """As passagens, `(locator, texto)`, de um arquivo com faixa de rowids."""
+    if last is None or last < first:
         return []
-    else:
-        rows = conn.execute(
-            "SELECT locator, text FROM fulltext WHERE rowid BETWEEN ? AND ? AND file_id = ? ORDER BY rowid",
-            (first, last, file_id),
-        ).fetchall()
+    rows = conn.execute(
+        "SELECT locator, text FROM fulltext WHERE rowid BETWEEN ? AND ? AND file_id = ? ORDER BY rowid",
+        (first, last, file_id),
+    ).fetchall()
     return [(row[0] or "", row[1] or "") for row in rows]
+
+
+# Arquivos por consulta ao ler os sem faixa: abaixo do limite de parâmetros
+# de qualquer SQLite.
+_UNRANGED_CHUNK = 500
+
+
+def _unranged_texts(conn: sqlite3.Connection, file_ids: list[int]) -> dict[int, list[tuple[str, str]]]:
+    """2.1.9: as passagens dos arquivos sem faixa (índice anterior à 1.5.9
+    que `fulltext.backfill_ranges` não pôde preencher), todos numa leitura
+    da tabela. `file_id` é UNINDEXED: uma consulta por arquivo lia a tabela
+    inteira para cada um, horas num acervo grande."""
+    textos: dict[int, list[tuple[str, str]]] = {file_id: [] for file_id in file_ids}
+    for inicio in range(0, len(file_ids), _UNRANGED_CHUNK):
+        lote = file_ids[inicio:inicio + _UNRANGED_CHUNK]
+        marcas = ", ".join("?" for _ in lote)
+        for file_id, locator, texto in conn.execute(
+            f"SELECT file_id, locator, text FROM fulltext WHERE file_id IN ({marcas}) ORDER BY rowid", lote
+        ):
+            textos[file_id].append((locator or "", texto or ""))
+    return textos
 
 
 def _pages(conn: sqlite3.Connection, file_id: int, passages: list[tuple[str, str]]) -> list[Page] | None:
@@ -391,9 +401,17 @@ def _needs_parts(text_chars: int, page_count: int, size: int, budget: int) -> bo
     return text_chars > budget or page_count > PAGES_TRIGGER or size > SIZE_TRIGGER
 
 
-def plan_entries(conn: sqlite3.Connection, config: ProjectConfig, language: str) -> list[tuple[Entry, list[str]]]:
+def plan_entries(
+    conn: sqlite3.Connection, config: ProjectConfig, language: str, should_stop=None,
+) -> list[tuple[Entry, list[str]]]:
     """O que a leitura por partes escreve: cada entrada do mapa e o texto
-    de cada uma das partes dela."""
+    de cada uma das partes dela.
+
+    2.1.9: o texto só é lido de quem vai ter partes. O tamanho do texto de
+    cada arquivo fica em `fulltext_file.text_chars`, contado na primeira vez
+    do próprio texto lido aqui (nunca de outra fonte: é ele que decide se o
+    documento tem partes) e apagado quando o arquivo é indexado de novo.
+    Antes, toda geração lia o texto de todos os arquivos só para contar."""
     from .artifacts import legislation_file_test
 
     t = lambda key, **kw: translate(language, key, **kw)  # noqa: E731
@@ -401,26 +419,56 @@ def plan_entries(conn: sqlite3.Connection, config: ProjectConfig, language: str)
     projhash = project_hash(conn, config)
     e_legislacao = legislation_file_test(conn)
     marks, values = in_params(CONVERSION_SUCCEEDED)
-    rows = conn.execute(
-        f"SELECT id, relative_path, name, group_key, size, page_count, ocr_failed FROM file"
-        f" WHERE status IN ({marks}) ORDER BY group_key, relative_path",
-        values,
-    ).fetchall()
+    rows = [
+        row for row in conn.execute(
+            f"SELECT id, relative_path, name, group_key, size, page_count, ocr_failed FROM file"
+            f" WHERE status IN ({marks}) ORDER BY group_key, relative_path",
+            values,
+        ).fetchall()
+        if not e_legislacao(row["group_key"], row["name"])
+    ]
+    faixas = {
+        row[0]: (row[1], row[2], row[3])
+        for row in conn.execute("SELECT file_id, first_rowid, last_rowid, text_chars FROM fulltext_file")
+    }
+    paginas_por_arquivo = dict(conn.execute("SELECT file_id, COUNT(*) FROM page GROUP BY file_id"))
+
+    def precisa(row, chars: int) -> bool:
+        return _needs_parts(chars, paginas_por_arquivo.get(row["id"], 0), row["size"] or 0, budget)
+
+    # Os sem faixa cujo texto vai ser lido (para contar ou para as partes):
+    # todos de uma vez.
+    sem_faixa = _unranged_texts(conn, [
+        row["id"] for row in rows
+        if row["id"] in faixas and faixas[row["id"]][0] is None
+        and (faixas[row["id"]][2] is None or precisa(row, faixas[row["id"]][2]))
+    ])
+
+    def texto_de(file_id: int) -> list[tuple[str, str]]:
+        first, last, _chars = faixas[file_id]
+        return sem_faixa[file_id] if first is None else _ranged_text(conn, file_id, first, last)
+
+    contados: list[tuple[int, int]] = []
     resultado: list[tuple[Entry, list[str]]] = []
     for row in rows:
-        if e_legislacao(row["group_key"], row["name"]):
-            continue
+        checkpoint(should_stop)
         caminho = normalized_path(row["relative_path"])
-        passagens = _file_text(conn, row["id"])
-        paginas_total = conn.execute("SELECT COUNT(*) FROM page WHERE file_id = ?", (row["id"],)).fetchone()[0]
-        tamanho = row["size"] or 0
-        if passagens is None:
-            if _needs_parts(0, paginas_total, tamanho, budget):
+        paginas_total = paginas_por_arquivo.get(row["id"], 0)
+        if row["id"] not in faixas:
+            # A busca por tema ainda não tem o arquivo.
+            if precisa(row, 0):
                 resultado.append((Entry(caminho, row["group_key"], "not_available", page_count=paginas_total), []))
             continue
-        chars = sum(len(texto) for _, texto in passagens)
-        if not _needs_parts(chars, paginas_total, tamanho, budget):
+        passagens = None
+        chars = faixas[row["id"]][2]
+        if chars is None:
+            passagens = texto_de(row["id"])
+            chars = sum(len(texto) for _, texto in passagens)
+            contados.append((chars, row["id"]))
+        if not precisa(row, chars):
             continue
+        if passagens is None:
+            passagens = texto_de(row["id"])
         paginas = _pages(conn, row["id"], passagens)
         if paginas is None:
             resultado.append((Entry(caminho, row["group_key"], "stale", page_count=paginas_total), []))
@@ -449,6 +497,9 @@ def plan_entries(conn: sqlite3.Connection, config: ProjectConfig, language: str)
             no_text_pages=sem_texto, table_pages=tabelas, page_count=len(paginas),
             ocr_failed=bool(row["ocr_failed"]),
         ), textos))
+    if contados:
+        conn.executemany("UPDATE fulltext_file SET text_chars = ? WHERE file_id = ?", contados)
+        conn.commit()
     return resultado
 
 
@@ -572,8 +623,11 @@ class WriteResult:
     unsafe: bool = False
 
 
-def write_parts(conn: sqlite3.Connection, config: ProjectConfig, language: str) -> WriteResult:
-    entradas = plan_entries(conn, config, language)
+def write_parts(conn: sqlite3.Connection, config: ProjectConfig, language: str, should_stop=None) -> WriteResult:
+    """`should_stop` (2.1.9) é conferido a cada arquivo do plano e a cada
+    parte gravada: parar deixa cada parte inteira, a antiga ou a nova, e a
+    próxima geração grava as que faltaram."""
+    entradas = plan_entries(conn, config, language, should_stop)
     root = reading_root(config.output_folder)
     manter: set[Path] = set()
     gravadas = 0
@@ -596,6 +650,7 @@ def write_parts(conn: sqlite3.Connection, config: ProjectConfig, language: str) 
     if gravar and _is_link(marcador):
         raise ReadingFolderUnsafe(str(marcador))
     for caminho, texto in gravar:
+        checkpoint(should_stop)
         manter.add(caminho)
         if _write_exact(caminho, texto):
             gravadas += 1
