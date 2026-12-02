@@ -24,6 +24,7 @@ A geração dos relatórios deixa de levar horas num acervo grande indexado pela
 - **O "Importar e gerar relatórios" lia a busca de texto completo inteira uma vez para cada arquivo antigo.** Um arquivo incluído na busca antes da 1.5.9 não tem registrado onde o texto dele está, e desde a 2.1.7 a leitura por partes procurava esse texto lendo a tabela inteira da busca, uma vez por arquivo: um acervo com mais de cem mil arquivos e algumas centenas desses levava horas para gerar, sem mostrar andamento. O lugar do texto desses arquivos agora é registrado uma vez só, numa única passada pela tabela, na próxima geração ou extração, e o log de execução diz quantos foram registrados. Um arquivo cujos trechos não estão em sequência fica sem registro, para que removê-lo nunca apague o texto de outro arquivo, e todos esses são lidos juntos numa única passada.
 - **A geração lê só o texto dos documentos que têm partes de leitura.** O tamanho do texto de cada arquivo é contado uma vez e guardado até o arquivo ser indexado de novo; antes, toda geração lia o texto de todos os arquivos só para contá-lo.
 - **O Parar funciona durante as partes de leitura.** A fase só conferia o botão Parar depois de terminar; agora confere a cada arquivo e a cada parte gravada. Uma parte é sempre a antiga ou a nova, e a próxima geração grava as que faltaram.
+- **"Abrir pasta de saída no Explorer" abre a pasta.** O botão da tela Resultado abria o Explorer com a janela escondida, e parecia não acontecer nada.
 
 ## [2.1.8] - 2026-11-29
 

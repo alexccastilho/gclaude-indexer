@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import os
 import re
-import subprocess
 import sys
 from pathlib import Path
 from urllib.parse import quote
@@ -263,8 +262,13 @@ def _open_source_file_body(project_id: int, form):
 def open_folder_in_explorer(project_id: int):
     with _open_project(project_id) as (_entry, config, _conn):
         path = Path(config.output_folder).resolve()
-    if sys.platform == "win32":
-        subprocess.Popen(["explorer.exe", str(path)], shell=False)
+    if sys.platform == "win32" and path.is_dir():
+        # 2.1.9: `os.startfile`, like `open-file` above, and not
+        # `subprocess.Popen`: `no_window.install()` gives every subprocess of
+        # the server a hidden window (`SW_HIDE`), and Explorer opened that
+        # way obeyed it — the folder opened invisible and the button seemed
+        # to do nothing.
+        os.startfile(str(path))  # noqa: S606 — the project's own output folder, from its config
     return RedirectResponse(url=f"/projects/{project_id}/result", status_code=303)
 
 

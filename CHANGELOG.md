@@ -18,6 +18,7 @@ Report generation no longer takes hours in a large collection first indexed by a
 - **"Import and generate reports" read the whole full-text search once for each old file.** A file added to the search before 1.5.9 has no record of where its text is, and since 2.1.7 the reading parts looked that text up by reading the entire search table, once per file: a collection with over a hundred thousand files and a few hundred of those took hours to generate, with no progress shown. The place of the text of those files is now recorded once, in a single pass over the table, at the next generation or extraction, and the run log says how many were recorded. A file whose passages are not in a row keeps no record, so that removing it can never delete another file's text, and all such files are read together in a single pass.
 - **The generation reads only the text of the documents that get reading parts.** The size of each file's text is counted once and kept until the file is indexed again; before, every generation read the text of every file just to count it.
 - **Stop works during the reading parts.** The phase checked for the Stop button only after it ended; it now checks at each file and each part written. A part is always either the old one or the new one, and the next generation writes the ones left.
+- **"Open output folder in Explorer" opens the folder.** The button on the Result screen opened Explorer with its window hidden, so nothing seemed to happen.
 
 ## [2.1.8] - 2026-11-29
 

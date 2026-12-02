@@ -274,6 +274,25 @@ def test_abrir_arquivo_usa_o_caminho_do_banco(cliente, tmp_path, monkeypatch):
     assert len(abertos) == 1
 
 
+def test_abrir_pasta_de_saida_nao_passa_pelo_popen_que_esconde_janelas(cliente, tmp_path, monkeypatch):
+    """2.1.9: `no_window.install()` põe `SW_HIDE` em todo `subprocess.Popen`
+    do servidor; o Explorer aberto por ele recebia a janela escondida, e o
+    botão parecia não fazer nada."""
+    abertos = []
+    processos = []
+    monkeypatch.setattr(routes_result.os, "startfile", lambda caminho: abertos.append(caminho), raising=False)
+    monkeypatch.setattr("subprocess.Popen", lambda *a, **k: processos.append(a))
+    monkeypatch.setattr(routes_result.sys, "platform", "win32")
+    projeto_id = _projeto_web(cliente, tmp_path)
+
+    resposta = cliente.post(f"/projects/{projeto_id}/open-folder", follow_redirects=False)
+
+    assert resposta.status_code == 303
+    assert resposta.headers["location"] == f"/projects/{projeto_id}/result"
+    assert processos == []
+    assert len(abertos) == 1 and abertos[0].endswith("web_saida")
+
+
 def test_botao_incluir_os_que_faltam(cliente, tmp_path):
     projeto_id = _projeto_web(cliente, tmp_path)
     saida = tmp_path / "web_saida"
