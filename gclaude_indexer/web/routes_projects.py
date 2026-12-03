@@ -18,7 +18,7 @@ from fastapi import APIRouter, Request
 from starlette.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
-from ..catalog import catalog_folder, list_projects, register_project
+from ..catalog import catalog_folder, find_project, list_projects, register_project
 from ..config import FORM_FIELDS, ConfigError, config_from_input, defaults, field_kind
 from ..deletion import delete_project
 from .. import drive_catalog, relocation
@@ -37,7 +37,8 @@ from ..engine_names import ENGINE_AUTOMATIC, ENGINE_LOCAL, ENGINE_RULES
 from ..ollama_models import list_installed_models
 from .folder_picker import choose_folder
 from .operations import _operation_busy_response, _step_busy_response
-from .project_access import _project_or_404
+from .caches import forget_screen_caches
+from .project_access import _has_database, _project_or_404
 from .rendering import _request_language, _side_bar_cache, render
 from .state import StepStillRunning, _generation_slot, _release_project
 
@@ -97,7 +98,8 @@ def projects_screen(request: Request):
         # entry was very likely written on a computer whose Drive is
         # mounted under a different letter (section 11.5).
         resolved = e.resolved_output_folder(folder)
-        available = e.is_available(folder)
+        # 2.1.11: a pasta sem o banco não abre; a linha oferece "Localizar".
+        available = e.is_available(folder) and _has_database(resolved)
         if available and (relocation.in_flight(resolved) or relocation.pending_for(resolved)):
             # A pasta está mudando de lugar (ou a mudança parou no meio):
             # ler o banco agora poderia achá-lo do outro lado.
@@ -258,8 +260,9 @@ def _create_new_project_body(request: Request, form):
         _undo_created_output_folder(config.output_folder, created_folder)
         return _refuse([ConfigErrorMessage("config_error.output_not_writable", {"path": config.output_folder})])
     conn.close()
-    entry = register_project(config.name, config.output_folder)
-    drive_catalog.mark_registered(config.output_folder)
+    with drive_catalog.exclusive():
+        entry = register_project(config.name, config.output_folder)
+        drive_catalog.mark_registered(config.output_folder)
     _side_bar_cache.clear()  # The side bar shows it at once
     return RedirectResponse(url=f"/projects/{entry.id}/run", status_code=303)
 
@@ -336,8 +339,9 @@ def _open_project_body(request: Request, form):
     if not confirmed:
         return render(request, "open_project.html", {"value": folder, "summary": summary, "error": None})
 
-    entry = register_project(summary.name or Path(folder).name, folder)
-    drive_catalog.mark_registered(folder)
+    with drive_catalog.exclusive():
+        entry = register_project(summary.name or Path(folder).name, folder)
+        drive_catalog.mark_registered(folder)
     _side_bar_cache.clear()  # The side bar shows it at once
     return RedirectResponse(url=f"/projects/{entry.id}/run", status_code=303)
 
@@ -351,7 +355,9 @@ def locate_project_screen(request: Request, project_id: int):
     existe mais. É a tela que o erro de pasta ausente mostra, e o botão
     "Localizar" da lista leva a ela."""
     entry = _project_or_404(project_id)
-    return render(request, "project_missing.html", {"project": entry, "value": "", "error": None})
+    return render(
+        request, "project_missing.html", {"project": entry, "value": "", "error": None, "found_name": None},
+    )
 
 
 @router.post("/projects/{project_id}/locate", response_class=HTMLResponse)
@@ -361,6 +367,15 @@ async def locate_project(request: Request, project_id: int):
 
 
 def _locate_project_body(request: Request, project_id: int, form):
+    # A mesma vaga da exclusão e dos relatórios: trocar o caminho no meio de
+    # uma operação longa a deixaria gravando na pasta de trabalho antiga.
+    with _generation_slot(project_id, "locate.submit") as claimed:
+        if not claimed:
+            return _operation_busy_response(request, project_id)
+        return _locate_project_unlocked(request, project_id, form)
+
+
+def _locate_project_unlocked(request: Request, project_id: int, form):
     """Troca o caminho do projeto na lista, sem mover nada. O id fica (os
     Conjuntos guardam o id), e o que esta máquina guarda pelo caminho
     acompanha (`relocation.adopt_new_path`). A conferência é só de leitura:
@@ -370,29 +385,53 @@ def _locate_project_body(request: Request, project_id: int, form):
     entry = _project_or_404(project_id)
     folder = str(form.get("located_output_folder", "")).strip()
 
-    def _refuse(error: str):
+    def _answer(error: str | None, found_name: str | None = None, status_code: int = 400):
         return render(
-            request, "project_missing.html", {"project": entry, "value": folder, "error": error}, status_code=400,
+            request, "project_missing.html",
+            {"project": entry, "value": folder, "error": error, "found_name": found_name}, status_code=status_code,
         )
 
     if not folder:
-        return _refuse("open_project.error_empty")
-    if describe_project(folder) is None:
-        return _refuse("open_project.error_not_found")
+        return _answer("open_project.error_empty")
+    if not Path(folder).is_absolute():
+        # Um caminho relativo valeria para a pasta de onde o servidor foi
+        # aberto, e iria assim para a lista.
+        return _answer("open_project.error_not_found")
+    if relocation.in_flight(entry.output_folder) or relocation.pending_for(entry.output_folder):
+        return _answer("locate.error_moving")
+    summary = describe_project(folder)
+    if summary is None:
+        return _answer("open_project.error_not_found")
     key = folder_key(folder)
     catalog_dir = catalog_folder()
     for other in list_projects():
         if other.id != project_id and folder_key(other.resolved_output_folder(catalog_dir)) == key:
-            return _refuse("locate.error_already_listed")
+            return _answer("locate.error_already_listed")
+    confirmed = str(form.get("confirm_folder", "")).strip()
+    if (summary.name or "").strip() != (entry.name or "").strip() and not (confirmed and folder_key(confirmed) == key):
+        # Um clique errado no seletor ligaria este projeto (e a pasta de
+        # trabalho dele) a outro: com nome diferente, só confirmando.
+        return _answer(None, found_name=summary.name or Path(folder).name, status_code=200)
 
     if folder_key(entry.output_folder) != key:
         try:
             _release_project(entry.output_folder, project_id, keep_lock_file=True)
         except StepStillRunning:
             return _step_busy_response(request, project_id, "run.step_busy.stopping")
-        relocation.adopt_new_path(entry.output_folder, folder)
-    drive_catalog.mark_registered(folder)
+        with drive_catalog.exclusive():
+            # De novo, agora que a sincronização de outra aba não entra: ela
+            # pode ter adotado esta pasta como outro projeto um instante antes.
+            current = find_project(project_id)
+            if current is None:
+                return RedirectResponse(url="/projects", status_code=303)
+            for other in list_projects():
+                if other.id != project_id and folder_key(other.resolved_output_folder(catalog_dir)) == key:
+                    return _answer("locate.error_already_listed")
+            relocation.adopt_new_path(current.output_folder, folder)  # avisa a lista do Drive
+    else:
+        drive_catalog.mark_registered(folder)
     _side_bar_cache.clear()
+    forget_screen_caches()
     return RedirectResponse(url=f"/projects/{project_id}/run", status_code=303)
 
 
@@ -495,8 +534,16 @@ def _delete_project_unlocked(request: Request, project_id: int, form):
     # 2.1.11: a marca vai para a lista do Drive antes, para os outros
     # computadores tirarem o projeto da lista deles (e para a próxima
     # abertura da tela de Projetos, aqui, não trazê-lo de volta).
-    drive_catalog.mark_removed(entry.output_folder)
-    delete_project(entry, delete_files)
+    with drive_catalog.exclusive():
+        drive_catalog.mark_removed(entry.output_folder)
+        try:
+            delete_project(entry, delete_files)
+        except Exception:
+            # O projeto ficou na lista daqui: a marca não pode tirá-lo da
+            # lista dos outros computadores.
+            if find_project(entry.id) is not None:
+                drive_catalog.mark_registered(entry.output_folder)
+            raise
     _side_bar_cache.clear()  # The side bar shows it at once
 
     return RedirectResponse(url="/projects", status_code=303)

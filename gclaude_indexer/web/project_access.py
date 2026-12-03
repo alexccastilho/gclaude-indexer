@@ -91,7 +91,9 @@ class ProjectFolderMissingError(Exception):
 
 def _has_database(output_folder) -> bool:
     try:
-        return (Path(output_folder) / PROJECT_DB_NAME).is_file()
+        # Com conteúdo: o Drive cria o arquivo vazio antes de baixá-lo.
+        path = Path(output_folder) / PROJECT_DB_NAME
+        return path.is_file() and path.stat().st_size > 0
     except OSError:
         return False
 
@@ -102,7 +104,7 @@ def _entry_with_folder(project_id: int, entry: CatalogEntry) -> CatalogEntry:
     consultados (`drive_catalog`); se nem assim, a tela pede o lugar novo."""
     if _has_database(entry.output_folder):
         return entry
-    if drive_catalog.synchronize():
+    if drive_catalog.synchronize(fresh=True):
         _side_bar_cache.clear()
     # Relida sempre, mude a lista ou não: as sondagens da tela chegam juntas,
     # e o caminho pode ter sido corrigido por outro pedido um instante antes.
@@ -178,7 +180,15 @@ def _read_project(project_id: int, timeout: float = READER_TIMEOUT_SECONDS):
     the session still goes through `_open_project`, which runs the sync and
     lock checks; anything that cannot use the reader falls back to it."""
     entry = _project_or_404(project_id)
-    reader = reader_pool.acquire(entry.output_folder) if lock_manager.is_open(entry.output_folder) else None
+    reader = None
+    if lock_manager.is_open(entry.output_folder):
+        if _has_database(entry.output_folder):
+            reader = reader_pool.acquire(entry.output_folder)
+        else:
+            # 2.1.11: a pasta saiu do lugar com o projeto aberto (o Drive
+            # trocou de caminho ou saiu do ar). Ler pela conexão antiga daria
+            # 500; `_open_project` reencontra a pasta ou pede o lugar novo.
+            reader_pool.close(entry.output_folder)
     if reader is None:
         with _open_project(project_id, timeout=timeout) as opened:
             yield opened

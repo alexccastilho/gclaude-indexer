@@ -840,11 +840,18 @@ def _finish(journal: dict, on_finalize) -> None:
         # Nunca a própria origem: mesmo vazia, a pasta é do usuário.
         _remove_if_empty(old)
 
+    from . import drive_catalog
+
     _rewrite_project_paths(new)
-    relocate_catalog_entry(str(old), str(new))
-    sync.rename_key(old, new)
-    _rename_work_folder(old, new)
-    _forget_postponement(old)
+    # 2.1.11: do caminho novo na lista local até o aviso à lista do Drive, a
+    # sincronização de outra aba não entra (uma marca de exclusão antiga na
+    # pasta de destino tiraria o projeto da lista).
+    with drive_catalog.exclusive():
+        relocate_catalog_entry(str(old), str(new))
+        sync.rename_key(old, new)
+        _rename_work_folder(old, new)
+        _forget_postponement(old)
+        _tell_drive_catalog(old, new)
     _record_done(new, old)
     if on_finalize is not None:
         on_finalize(str(old), str(new))
@@ -939,16 +946,37 @@ def adopt_new_path(old_folder, new_folder) -> None:
     conversão seria refeita, porque a pasta de trabalho local é chaveada
     pelo caminho da saída. O caminho gravado no `project.db` quem acerta é
     `load_project`, na próxima abertura."""
+    from . import drive_catalog
+
     old, new = Path(old_folder), Path(new_folder)
+    with drive_catalog.exclusive():
+        _adopt_new_path(old, new)
+
+
+def _adopt_new_path(old: Path, new: Path) -> None:
     relocate_catalog_entry(str(old), str(new))
-    sync.rename_key(old, new)
+    # Cada passo por si: o caminho antigo pode estar numa unidade que saiu do
+    # ar (`OSError` até para resolver o caminho), e o catálogo já mudou. O
+    # projeto abre do mesmo jeito; a conversão refaz o que não achar.
+    for step in (sync.rename_key, _rename_work_folder):
+        try:
+            step(old, new)
+        except OSError:
+            pass
     try:
-        _rename_work_folder(old, new)
+        _forget_postponement(old)
     except OSError:
-        # A pasta de trabalho está em uso ou sem permissão: o projeto abre do
-        # mesmo jeito, e a conversão refaz o que não achar.
         pass
-    _forget_postponement(old)
+    _tell_drive_catalog(old, new)
+
+
+def _tell_drive_catalog(old: Path, new: Path) -> None:
+    """2.1.11: a lista do Drive fica sabendo da pasta nova: ela é publicada,
+    perde a marca de exclusão que um projeto antigo tenha deixado ali, e os
+    outros computadores corrigem a entrada deles em vez de criar outra."""
+    from . import drive_catalog
+
+    drive_catalog.mark_relocated(old, new)
 
 
 def _record_done(new: Path, old: Path) -> None:

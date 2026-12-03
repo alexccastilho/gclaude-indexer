@@ -22,6 +22,13 @@ A project stored in Google Drive shows up on every computer that has the same Dr
 ### Fixed
 
 - **A project whose folder changed path no longer answers with error 500.** The list keeps the absolute path of the output folder, and Drive changes it by itself: another drive letter, or "My Drive" starts being mirrored to a local folder and the drive keeps only a shortcut to it. The Execution, Update, Result, Search and Instructions screens then failed with an internal error, and "Open existing project" refused the old path. Now the program looks for the same folder inside the "My Drive" folders of the moment and, with a single candidate that holds the project of the same name, corrects the path in place: same project, same id, and the conversion is not redone. When it cannot tell, a screen shows the recorded path and asks where the folder is now.
+- **A folder moved or renamed inside the Drive follows on the other computers.** When the program moves the output folder, or you point to the new folder in "Locate", the move is recorded in the Drive list: the other computer corrects its own entry, with the same id, instead of keeping a broken entry and a new one.
+- **"Locate" confirms before linking the project to a folder that holds a project with another name**, refuses a relative path and waits for a running operation to finish.
+
+### Security
+
+- **Only fixed disks are searched, and the `My Drive.lnk` shortcut only counts when it points to an ordinary folder on a fixed disk.** USB sticks, network drives and CDs are left out: a shortcut planted there would point the program to a network folder or to the root of a disk. The Google Drive for desktop drive is a fixed disk to Windows.
+- **A project on another disk is not mistaken for one in the Drive with the same name.** When the old path went through a "My Drive", only the same path inside it counts; outside the Drive, only the folder whose database records exactly the old path.
 
 ## [2.1.10] - 2026-12-02
 

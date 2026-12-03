@@ -179,9 +179,14 @@ def _handle_project_folder_missing(request: Request, exc: ProjectFolderMissingEr
     # 2.1.11: a sondagem guarda o que já mostra; a página inteira explica e
     # pede o lugar novo da pasta. 404, para o navegador não guardar.
     if request.headers.get("hx-request"):
-        return Response(status_code=204)
+        if request.method == "GET":
+            return Response(status_code=204)
+        # Um botão que o usuário clicou: sem resposta ele ficaria olhando
+        # para uma tela que não faz nada.
+        return Response(status_code=204, headers={"HX-Redirect": f"/projects/{exc.entry.id}/locate"})
     return render(
-        request, "project_missing.html", {"project": exc.entry, "value": "", "error": None}, status_code=404,
+        request, "project_missing.html",
+        {"project": exc.entry, "value": "", "error": None, "found_name": None}, status_code=404,
     )
 
 

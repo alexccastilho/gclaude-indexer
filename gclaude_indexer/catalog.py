@@ -200,9 +200,12 @@ def _write(entries: list[CatalogEntry]) -> None:
     _write_atomic(catalog_path(), entries)
 
 
-def register_project(name: str, output_folder: str) -> CatalogEntry:
+def register_project(name: str, output_folder: str, created_at: str | None = None) -> CatalogEntry:
     """Adds a project to the catalog, or returns the entry that already
-    exists for the same output folder (avoids duplicating on recreate/reopen)."""
+    exists for the same output folder (avoids duplicating on recreate/reopen).
+
+    `created_at` (2.1.11): the date the project already carries on another
+    computer (`drive_catalog`), so the same project shows the same date."""
     entries = list_projects()
     folder = catalog_folder()
     key = folder_key(output_folder)
@@ -223,7 +226,7 @@ def register_project(name: str, output_folder: str) -> CatalogEntry:
         id=new_id,
         name=name,
         output_folder=str(output_folder),
-        created_at=datetime.now().isoformat(timespec="seconds"),
+        created_at=created_at or datetime.now().isoformat(timespec="seconds"),
         relative_output_folder=_relative_to_catalog(output_folder, folder),
     )
     entries.append(entry)

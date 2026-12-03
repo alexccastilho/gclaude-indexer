@@ -19,7 +19,16 @@
 </div>
 {% endif %}
 
+{% if found_name %}
+<div class="errors">
+  {{ m.icon('warning') }}
+  <div><strong>{{ t('locate.confirm_other_name', found=found_name, name=project.name) }}</strong></div>
+</div>
+{% endif %}
+
 <form method="post" action="/projects/{{ project.id }}/locate" class="form">
+  {# A confirmação vale só para a pasta que foi mostrada: trocar a pasta pede de novo. #}
+  {% if found_name %}<input type="hidden" name="confirm_folder" value="{{ value }}">{% endif %}
   <label for="located_output_folder">{{ t('locate.folder_label') }}</label>
   <div id="located_output_folder_group" class="field-with-button">
     <input type="text" id="located_output_folder" name="located_output_folder" value="{{ value }}" required>

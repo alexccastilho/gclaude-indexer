@@ -28,6 +28,13 @@ Um projeto gravado no Google Drive aparece em todo computador que tem o mesmo Dr
 ### Corrigido
 
 - **Projeto cuja pasta mudou de caminho não responde mais com erro 500.** A lista guarda o caminho absoluto da pasta de saída, e o Drive o muda sozinho: outra letra de unidade, ou o "Meu Drive" passa a ser espelhado numa pasta local e na unidade fica só um atalho para ela. As telas Execução, Atualizar, Resultado, Busca e Instruções então falhavam com erro interno, e o "Abrir projeto existente" recusava o caminho antigo. Agora o programa procura a mesma pasta dentro dos "Meu Drive" do momento e, com um candidato único que tenha o projeto de mesmo nome, corrige o caminho no lugar: mesmo projeto, mesmo id, e a conversão não é refeita. Quando não dá para saber, uma tela mostra o caminho gravado e pergunta onde a pasta está agora.
+- **Pasta movida ou renomeada dentro do Drive acompanha nos outros computadores.** Quando o programa muda a pasta de saída de lugar, ou você aponta a pasta nova em "Localizar", a mudança fica registrada na lista do Drive: o outro computador corrige a entrada dele, com o mesmo id, em vez de ficar com uma entrada quebrada e outra nova.
+- **"Localizar" confirma antes de ligar o projeto a uma pasta com outro nome de projeto**, recusa caminho relativo e espera uma operação em andamento terminar.
+
+### Segurança
+
+- **Só discos fixos são procurados, e o atalho `Meu Drive.lnk` só vale se apontar para uma pasta comum de um disco fixo.** Pendrive, unidade de rede e CD ficam de fora: um atalho plantado ali apontaria o programa para uma pasta de rede ou para a raiz de um disco. A unidade do Google Drive para computador é um disco fixo para o Windows.
+- **Um projeto de outro disco não é confundido com um do Drive de mesmo nome.** Quando o caminho antigo passava por um "Meu Drive", só vale o mesmo caminho de dentro dele; fora do Drive, só a pasta cujo banco guarda exatamente o caminho antigo.
 
 ## [2.1.10] - 2026-12-02
 

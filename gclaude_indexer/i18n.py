@@ -622,6 +622,13 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         ),
         "locate.folder_label": "Onde a pasta de saída está agora",
         "locate.submit": "Usar esta pasta",
+        "locate.confirm_other_name": (
+            "A pasta escolhida guarda o projeto \"{found}\", e o projeto da lista se chama \"{name}\". "
+            "Se for a pasta certa, clique de novo em \"Usar esta pasta\" para confirmar."
+        ),
+        "locate.error_moving": (
+            "O programa está mudando a pasta deste projeto de lugar. Abra o projeto para a mudança terminar."
+        ),
         "locate.wait_note": (
             "Se o Google Drive ainda está baixando a pasta, espere terminar e abra o projeto de novo: "
             "o programa a encontra sozinho."
@@ -2036,6 +2043,13 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         ),
         "locate.folder_label": "Where the output folder is now",
         "locate.submit": "Use this folder",
+        "locate.confirm_other_name": (
+            "The chosen folder holds the project \"{found}\", and the project in the list is called \"{name}\". "
+            "If it is the right folder, click \"Use this folder\" again to confirm."
+        ),
+        "locate.error_moving": (
+            "The program is moving this project's folder. Open the project so the move can finish."
+        ),
         "locate.wait_note": (
             "If Google Drive is still downloading the folder, wait for it to finish and open the project "
             "again: the program finds it by itself."
@@ -3453,6 +3467,13 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         ),
         "locate.folder_label": "Dónde está ahora la carpeta de salida",
         "locate.submit": "Usar esta carpeta",
+        "locate.confirm_other_name": (
+            "La carpeta elegida guarda el proyecto \"{found}\", y el proyecto de la lista se llama \"{name}\". "
+            "Si es la carpeta correcta, haga clic otra vez en \"Usar esta carpeta\" para confirmar."
+        ),
+        "locate.error_moving": (
+            "El programa está cambiando de lugar la carpeta de este proyecto. Abra el proyecto para que el cambio termine."
+        ),
         "locate.wait_note": (
             "Si Google Drive todavía está descargando la carpeta, espere a que termine y abra el proyecto "
             "de nuevo: el programa la encuentra solo."

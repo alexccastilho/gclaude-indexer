@@ -182,6 +182,23 @@ def _project_in_use(output_folder) -> bool:
 drive_catalog.set_in_use_check(_project_in_use)
 
 
+def _let_go_of_old_path(output_folder) -> bool:
+    """2.1.11: a pasta deste projeto vai ser reencontrada em outro caminho.
+    Com uma etapa rodando, não agora. Senão o leitor fecha e a trava do
+    caminho antigo é esquecida (o arquivo dela foi junto com a pasta), e as
+    telas leem o projeto de novo."""
+    if _project_busy(output_folder):
+        return False
+    _release_project(output_folder, keep_lock_file=True)
+    from .caches import forget_screen_caches
+
+    forget_screen_caches()
+    return True
+
+
+drive_catalog.set_before_relink(_let_go_of_old_path)
+
+
 @contextmanager
 def _generation_slot(project_id: int, operation_key: str):
     """One report generation per project at a time. Yields `False` when

@@ -28,6 +28,13 @@ Un proyecto guardado en Google Drive aparece en toda computadora que tiene el mi
 ### Corregido
 
 - **Un proyecto cuya carpeta cambió de ruta ya no responde con error 500.** La lista guarda la ruta absoluta de la carpeta de salida, y Drive la cambia por sí solo: otra letra de unidad, o "Mi unidad" pasa a reflejarse en una carpeta local y en la unidad queda solo un acceso directo a ella. Las pantallas Ejecución, Actualizar, Resultado, Búsqueda e Instrucciones fallaban entonces con error interno, y "Abrir proyecto existente" rechazaba la ruta antigua. Ahora el programa busca la misma carpeta dentro de las "Mi unidad" del momento y, con un candidato único que tenga el proyecto del mismo nombre, corrige la ruta en su lugar: mismo proyecto, mismo id, y la conversión no se rehace. Cuando no puede saberlo, una pantalla muestra la ruta registrada y pregunta dónde está la carpeta ahora.
+- **La carpeta movida o renombrada dentro del Drive acompaña en los otros equipos.** Cuando el programa cambia de lugar la carpeta de salida, o usted indica la carpeta nueva en "Localizar", el cambio queda registrado en la lista del Drive: el otro equipo corrige su entrada, con el mismo id, en vez de quedarse con una entrada rota y otra nueva.
+- **"Localizar" confirma antes de vincular el proyecto a una carpeta con otro nombre de proyecto**, rechaza una ruta relativa y espera a que termine una operación en curso.
+
+### Seguridad
+
+- **Solo se buscan discos fijos, y el acceso directo `Mi unidad.lnk` solo vale si apunta a una carpeta común de un disco fijo.** Memorias USB, unidades de red y CD quedan fuera: un acceso directo colocado allí apuntaría el programa a una carpeta de red o a la raíz de un disco. La unidad de Google Drive para ordenadores es un disco fijo para Windows.
+- **Un proyecto de otro disco no se confunde con uno del Drive con el mismo nombre.** Cuando la ruta antigua pasaba por un "Mi unidad", solo vale la misma ruta dentro de ella; fuera del Drive, solo la carpeta cuya base de datos guarda exactamente la ruta antigua.
 
 ## [2.1.10] - 2026-12-02
 
