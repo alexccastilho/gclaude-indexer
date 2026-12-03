@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}{{ t('locate.title') }} · {{ t('app.name') }}{% endblock %}
+{% block content %}
+<h1>{{ t('locate.title') }}</h1>
+<p class="breadcrumb"><a href="/projects">{{ m.icon('back') }} {{ t('new_project.back') }}</a></p>
+
+{# 2.1.11: o projeto está na lista e a pasta dele não está no caminho
+   gravado. Nada foi perdido: a pasta está em outro lugar (o Drive trocou de
+   unidade, passou a ser espelhado, alguém a moveu) ou ainda não chegou. #}
+<p class="help">{{ t('locate.intro', name=project.name) }}</p>
+<p><code>{{ project.output_folder }}</code></p>
+<p class="help">{{ t('locate.what_to_do') }}</p>
+
+{% if error %}
+<div class="errors">
+  {{ m.icon('warning') }}
+  <div><strong>{{ t(error) }}</strong></div>
+</div>
+{% endif %}
+
+<form method="post" action="/projects/{{ project.id }}/locate" class="form">
+  <label for="located_output_folder">{{ t('locate.folder_label') }}</label>
+  <div id="located_output_folder_group" class="field-with-button">
+    <input type="text" id="located_output_folder" name="located_output_folder" value="{{ value }}" required>
+    <button type="button"
+            hx-post="/select-folder" hx-target="#located_output_folder_group" hx-swap="innerHTML"
+            hx-vals='{"field": "located_output_folder"}'
+            hx-include="#located_output_folder">{{ t('new_project.browse') }}</button>
+  </div>
+  <button type="submit" class="button-primary">{{ t('locate.submit') }}</button>
+</form>
+<p class="help">{{ t('locate.wait_note') }}</p>
+{% endblock %}

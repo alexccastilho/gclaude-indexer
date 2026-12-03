@@ -930,6 +930,27 @@ def _rename_work_folder(old: Path, new: Path) -> None:
             pass
 
 
+def adopt_new_path(old_folder, new_folder) -> None:
+    """2.1.11: a pasta de saída já está em outro caminho, e não foi o
+    programa que a levou (o Google Drive trocou de unidade ou passou a ser
+    espelhado numa pasta local; alguém a moveu ou renomeou). Nada é movido:
+    só o que esta máquina guarda pelo caminho passa a valer para o novo, na
+    mesma ordem de `_finish`. O id do projeto não muda, e sem isto a
+    conversão seria refeita, porque a pasta de trabalho local é chaveada
+    pelo caminho da saída. O caminho gravado no `project.db` quem acerta é
+    `load_project`, na próxima abertura."""
+    old, new = Path(old_folder), Path(new_folder)
+    relocate_catalog_entry(str(old), str(new))
+    sync.rename_key(old, new)
+    try:
+        _rename_work_folder(old, new)
+    except OSError:
+        # A pasta de trabalho está em uso ou sem permissão: o projeto abre do
+        # mesmo jeito, e a conversão refaz o que não achar.
+        pass
+    _forget_postponement(old)
+
+
 def _record_done(new: Path, old: Path) -> None:
     db_path = new / paths.PROJECT_DB_NAME
     if not db_path.is_file():

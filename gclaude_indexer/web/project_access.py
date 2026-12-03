@@ -13,13 +13,15 @@ settled first, and the read-only connection of the screens that only read."""
 from __future__ import annotations
 
 from contextlib import contextmanager
+from pathlib import Path
 
 from fastapi import HTTPException
 
 from ..catalog import CatalogEntry, find_project
 from ..config import ConfigError, ProjectConfig
 from ..db import READER_TIMEOUT_SECONDS, WRITER_TIMEOUT_SECONDS
-from .. import relocation
+from .. import drive_catalog, relocation
+from ..paths import PROJECT_DB_NAME
 from ..project import load_project
 from ..sync import check_sync, mark_synced
 from ..lock import check_lock
@@ -77,6 +79,39 @@ class RelocationBusyError(Exception):
     """A pasta deste projeto está mudando de lugar agora."""
 
 
+class ProjectFolderMissingError(Exception):
+    """2.1.11: o projeto está na lista e a pasta de saída dele não está no
+    caminho gravado (`project_missing.html`, 404). O Drive trocou de unidade
+    ou passou a ser espelhado em outra pasta, ou alguém moveu a pasta. Antes
+    isto era um 500, e a única saída que a lista oferecia era excluir."""
+
+    def __init__(self, entry: CatalogEntry):
+        self.entry = entry
+
+
+def _has_database(output_folder) -> bool:
+    try:
+        return (Path(output_folder) / PROJECT_DB_NAME).is_file()
+    except OSError:
+        return False
+
+
+def _entry_with_folder(project_id: int, entry: CatalogEntry) -> CatalogEntry:
+    """A entrada com a pasta que existe nesta máquina. Se o caminho gravado
+    não tem projeto, a lista do Drive e os "Meu Drive" de agora são
+    consultados (`drive_catalog`); se nem assim, a tela pede o lugar novo."""
+    if _has_database(entry.output_folder):
+        return entry
+    if drive_catalog.synchronize():
+        _side_bar_cache.clear()
+    # Relida sempre, mude a lista ou não: as sondagens da tela chegam juntas,
+    # e o caminho pode ter sido corrigido por outro pedido um instante antes.
+    entry = _project_or_404(project_id)
+    if _has_database(entry.output_folder):
+        return entry
+    raise ProjectFolderMissingError(entry)
+
+
 @contextmanager
 def _open_project(project_id: int, timeout: float = WRITER_TIMEOUT_SECONDS):
     """Opens the project for use in this request. The first time, in this
@@ -92,6 +127,7 @@ def _open_project(project_id: int, timeout: float = WRITER_TIMEOUT_SECONDS):
     # pasta, o `project.db` pode estar do outro lado, e abrir o caminho do
     # catálogo criaria um banco vazio no lugar.
     entry = _settle_relocation(project_id, entry)
+    entry = _entry_with_folder(project_id, entry)
     try:
         config, conn = load_project(entry.output_folder, timeout=timeout)
     except ConfigError as exc:

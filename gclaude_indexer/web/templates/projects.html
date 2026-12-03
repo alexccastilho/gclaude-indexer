@@ -30,6 +30,11 @@
       <td class="col-actions">
         {% if p.available %}
         <a href="/projects/{{ p.id }}/run" class="button button-small">{{ m.icon('open') }} {{ t('projects.open') }}</a>
+        {% else %}
+        {# 2.1.11: a pasta não está no caminho gravado. Antes a linha só
+           oferecia "Excluir", e foi assim que um projeto inteiro saiu da
+           lista por causa de uma troca de unidade do Drive. #}
+        <a href="/projects/{{ p.id }}/locate" class="button button-small">{{ m.icon('folder') }} {{ t('projects.locate') }}</a>
         {% endif %}
         <a href="/projects/{{ p.id }}/delete" class="button button-small button-danger">{{ m.icon('trash') }} {{ t('projects.delete') }}</a>
       </td>
@@ -45,6 +50,8 @@
    opened on an empty screen with every project sitting right there on
    disk. Pointing this at a folder inside the Drive is what makes the same
    projects appear, open and delete from any computer signed into it. #}
+<p class="help">{{ t('projects.drive_list_note') }}</p>
+
 <details class="shared-catalog" {% if not shared_catalog_folder %}{% else %}open{% endif %}>
   <summary>{{ t('projects.shared_catalog_title') }}</summary>
   <p class="help">{{ t('projects.shared_catalog_help') }}</p>

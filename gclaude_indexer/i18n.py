@@ -358,6 +358,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "delete.option_delete_all": "Remover da lista e apagar os arquivos gerados",
         "delete.option_delete_all_explanation": "Apaga o que o GClaude Indexer criou na pasta de saída: o banco de dados, as cópias convertidas, as janelas, o log e os relatórios. Arquivos seus que estiverem nessa pasta são mantidos, e nas instruções (CLAUDE.md, project_instructions.md) só o trecho gerado pelo sistema sai. A pasta só é removida se ficar vazia. A pasta de origem nunca é afetada. Não pode ser desfeito.",
         "delete.confirm": "Excluir definitivamente",
+        "delete.drive_note": "Se a pasta deste projeto fica no Google Drive, ele também sai da lista dos outros computadores que usam o mesmo Drive. Para tê-lo de volta em qualquer um deles, use \"Abrir projeto existente\".",
         "help.projects.title": "Ajuda: Projetos",
         "help.projects.p1": (
             "Esta é a lista de todos os projetos já criados nesta máquina. Cada projeto guarda "
@@ -603,6 +604,32 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "open_project.counts_value": "{files} arquivo(s), {pages} página(s), {items} peça(s)",
         "open_project.confirm": "Abrir este projeto",
         "open_project.error_empty": "Escolha a pasta de saída do projeto.",
+        "projects.locate": "Localizar",
+        "projects.drive_list_note": (
+            "Os projetos gravados no Google Drive aparecem sozinhos em todo computador com o mesmo Drive e "
+            "esta versão do programa, e excluir um projeto num computador o tira da lista dos outros. A pasta "
+            "de um projeto só aparece aqui depois que o Drive termina de baixá-la."
+        ),
+        "locate.title": "Pasta do projeto não encontrada",
+        "locate.intro": (
+            "O projeto {name} está na lista, mas a pasta de saída dele não foi encontrada neste computador, "
+            "no caminho gravado:"
+        ),
+        "locate.what_to_do": (
+            "Nada foi perdido. Isso acontece quando o Google Drive muda de unidade ou passa a ser espelhado "
+            "em outra pasta, ou quando a pasta foi movida ou renomeada. Indique onde a pasta está agora: o "
+            "projeto volta a abrir como estava, com tudo o que já foi processado. Nada é movido nem copiado."
+        ),
+        "locate.folder_label": "Onde a pasta de saída está agora",
+        "locate.submit": "Usar esta pasta",
+        "locate.wait_note": (
+            "Se o Google Drive ainda está baixando a pasta, espere terminar e abra o projeto de novo: "
+            "o programa a encontra sozinho."
+        ),
+        "locate.error_already_listed": (
+            "Esta pasta já é outro projeto da lista. Abra aquele projeto, ou exclua este da lista "
+            "(sem apagar os arquivos)."
+        ),
         "open_project.error_not_found": (
             "Não há projeto nesta pasta: falta o arquivo project.db. Confira se você "
             "escolheu a pasta de SAÍDA (onde os resultados foram gravados), e não a pasta "
@@ -639,7 +666,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "project.status.unavailable_here": "em outro computador ({folder})",
         "projects.shared_catalog_title": "Catálogo compartilhado (abrir os projetos em outro computador)",
         "projects.shared_catalog_help": (
-            "Os projetos já ficam no Google Drive, mas a lista deles fica nesta máquina. Por isso outro computador abre a tela vazia. Escolha uma pasta dentro do Drive para guardar a "
+            "Os projetos gravados no Google Drive já aparecem sozinhos nos outros computadores. Use isto para os que ficam fora do Drive, ou para compartilhar a lista por uma pasta à sua escolha: escolha a pasta para guardar a "
             "lista e todos os computadores com o mesmo Drive passam a ver, abrir, editar e excluir "
             "os mesmos projetos. Deixe em branco para voltar à lista local desta máquina."
         ),
@@ -1766,6 +1793,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "delete.option_delete_all": "Remove from the list and delete the generated files",
         "delete.option_delete_all_explanation": "Deletes what GClaude Indexer created in the output folder: the database, converted copies, windows, log and reports. Your own files in that folder are kept, and in the instruction files (CLAUDE.md, project_instructions.md) only the system-generated part is removed. The folder itself is removed only if it ends up empty. The source folder is never affected. This cannot be undone.",
         "delete.confirm": "Delete permanently",
+        "delete.drive_note": "If this project's folder is in Google Drive, it also leaves the list on the other computers that use the same Drive. To have it back on any of them, use \"Open existing project\".",
         "help.projects.title": "Help: Projects",
         "help.projects.p1": (
             "This is the list of every project created on this machine. Each project keeps its own "
@@ -1990,6 +2018,32 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "open_project.counts_value": "{files} file(s), {pages} page(s), {items} item(s)",
         "open_project.confirm": "Open this project",
         "open_project.error_empty": "Choose the project's output folder.",
+        "projects.locate": "Locate",
+        "projects.drive_list_note": (
+            "Projects stored in Google Drive show up by themselves on every computer with the same Drive and "
+            "this version of the program, and deleting a project on one computer takes it off the list on the "
+            "others. A project's folder only shows up here once Drive has finished downloading it."
+        ),
+        "locate.title": "Project folder not found",
+        "locate.intro": (
+            "The project {name} is on the list, but its output folder was not found on this computer, "
+            "at the recorded path:"
+        ),
+        "locate.what_to_do": (
+            "Nothing was lost. This happens when Google Drive changes drive letter or starts mirroring to "
+            "another folder, or when the folder was moved or renamed. Point to where the folder is now: the "
+            "project opens again as it was, with everything already processed. Nothing is moved or copied."
+        ),
+        "locate.folder_label": "Where the output folder is now",
+        "locate.submit": "Use this folder",
+        "locate.wait_note": (
+            "If Google Drive is still downloading the folder, wait for it to finish and open the project "
+            "again: the program finds it by itself."
+        ),
+        "locate.error_already_listed": (
+            "This folder is already another project on the list. Open that project, or delete this one "
+            "from the list (without deleting the files)."
+        ),
         "open_project.error_not_found": (
             "There is no project in this folder: project.db is missing. Check that you "
             "picked the OUTPUT folder (where the results were written), not the folder "
@@ -2026,7 +2080,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "project.status.unavailable_here": "on another computer ({folder})",
         "projects.shared_catalog_title": "Shared catalog (open your projects on another computer)",
         "projects.shared_catalog_help": (
-            "The projects already live in Google Drive, but the list of them stays on this machine. That is why another computer opens on an empty screen. Choose a folder "
+            "Projects stored in Google Drive already show up by themselves on the other computers. Use this for the ones kept outside Drive, or to share the list through a folder of your choice: choose a folder "
             "inside the Drive to hold the list and every computer signed into that Drive sees, "
             "opens, edits and deletes the same projects. Leave it blank to go back to this "
             "machine's local list."
@@ -3152,6 +3206,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "delete.option_delete_all": "Quitar de la lista y borrar los archivos generados",
         "delete.option_delete_all_explanation": "Borra lo que GClaude Indexer creó en la carpeta de salida: la base de datos, las copias convertidas, las ventanas, el registro y los informes. Sus propios archivos en esa carpeta se conservan, y en las instrucciones (CLAUDE.md, project_instructions.md) solo se quita la parte generada por el sistema. La carpeta se elimina solo si queda vacía. La carpeta de origen nunca se ve afectada. No se puede deshacer.",
         "delete.confirm": "Eliminar definitivamente",
+        "delete.drive_note": "Si la carpeta de este proyecto está en Google Drive, también sale de la lista de las otras computadoras que usan el mismo Drive. Para tenerlo de vuelta en cualquiera de ellas, use \"Abrir proyecto existente\".",
         "help.projects.title": "Ayuda: Proyectos",
         "help.projects.p1": (
             "Esta es la lista de todos los proyectos ya creados en esta máquina. Cada proyecto "
@@ -3380,6 +3435,32 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "open_project.counts_value": "{files} archivo(s), {pages} página(s), {items} pieza(s)",
         "open_project.confirm": "Abrir este proyecto",
         "open_project.error_empty": "Elija la carpeta de salida del proyecto.",
+        "projects.locate": "Localizar",
+        "projects.drive_list_note": (
+            "Los proyectos guardados en Google Drive aparecen solos en toda computadora con el mismo Drive y "
+            "esta versión del programa, y eliminar un proyecto en una computadora lo quita de la lista de las "
+            "otras. La carpeta de un proyecto solo aparece aquí cuando Drive termina de descargarla."
+        ),
+        "locate.title": "Carpeta del proyecto no encontrada",
+        "locate.intro": (
+            "El proyecto {name} está en la lista, pero su carpeta de salida no se encontró en esta "
+            "computadora, en la ruta registrada:"
+        ),
+        "locate.what_to_do": (
+            "No se perdió nada. Esto ocurre cuando Google Drive cambia de unidad o pasa a reflejarse en otra "
+            "carpeta, o cuando la carpeta se movió o cambió de nombre. Indique dónde está la carpeta ahora: "
+            "el proyecto vuelve a abrirse como estaba, con todo lo ya procesado. Nada se mueve ni se copia."
+        ),
+        "locate.folder_label": "Dónde está ahora la carpeta de salida",
+        "locate.submit": "Usar esta carpeta",
+        "locate.wait_note": (
+            "Si Google Drive todavía está descargando la carpeta, espere a que termine y abra el proyecto "
+            "de nuevo: el programa la encuentra solo."
+        ),
+        "locate.error_already_listed": (
+            "Esta carpeta ya es otro proyecto de la lista. Abra ese proyecto, o elimine este de la lista "
+            "(sin borrar los archivos)."
+        ),
         "open_project.error_not_found": (
             "No hay ningún proyecto en esta carpeta: falta el archivo project.db. Verifique "
             "que eligió la carpeta de SALIDA (donde se escribieron los resultados), no la "
@@ -3417,7 +3498,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "project.status.unavailable_here": "en otra computadora ({folder})",
         "projects.shared_catalog_title": "Catálogo compartido (abrir los proyectos en otra computadora)",
         "projects.shared_catalog_help": (
-            "Los proyectos ya están en Google Drive, pero la lista queda en esta máquina. Por eso otra computadora abre la pantalla vacía. Elige una carpeta dentro del Drive para "
+            "Los proyectos guardados en Google Drive ya aparecen solos en las otras computadoras. Use esto para los que están fuera de Drive, o para compartir la lista por una carpeta a su elección: elija una carpeta para "
             "guardar la lista y todas las computadoras con el mismo Drive verán, abrirán, editarán "
             "y eliminarán los mismos proyectos. Déjalo en blanco para volver a la lista local."
         ),

@@ -16,6 +16,7 @@ import threading
 import time
 from contextlib import contextmanager
 
+from .. import drive_catalog
 from ..catalog import catalog_folder, list_projects
 from ..lock import LockManager
 from ..paths import folder_key
@@ -169,6 +170,16 @@ def _project_busy(output_folder) -> bool:
 
 
 lock_manager.set_keep_alive(_project_busy)
+
+
+def _project_in_use(output_folder) -> bool:
+    """Aberto nesta sessão ou com etapa rodando: a lista do Drive
+    (`drive_catalog`) não tira da lista daqui um projeto assim, mesmo que
+    outro computador o tenha excluído."""
+    return lock_manager.is_open(output_folder) or _project_busy(output_folder)
+
+
+drive_catalog.set_in_use_check(_project_in_use)
 
 
 @contextmanager

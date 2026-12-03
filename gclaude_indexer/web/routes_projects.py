@@ -21,7 +21,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from ..catalog import catalog_folder, list_projects, register_project
 from ..config import FORM_FIELDS, ConfigError, config_from_input, defaults, field_kind
 from ..deletion import delete_project
-from .. import relocation
+from .. import drive_catalog, relocation
 from ..output_names import PROJECT_DB_SIDECARS
 from ..paths import (
     check_new_project_folders, ensure_writable_folder, suggest_output_folder,
@@ -83,6 +83,12 @@ def root():
 @router.get("/projects", response_class=HTMLResponse)
 def projects_screen(request: Request):
     from ..settings import configured_shared_catalog_folder
+
+    # 2.1.11: a lista acompanha o Google Drive sozinha. Antes de listar, as
+    # pastas que mudaram de caminho são reencontradas e a lista local é
+    # acertada com a de cada "Meu Drive" (`drive_catalog`).
+    if drive_catalog.synchronize():
+        _side_bar_cache.clear()
 
     folder = catalog_folder()
     projects = []
@@ -253,6 +259,7 @@ def _create_new_project_body(request: Request, form):
         return _refuse([ConfigErrorMessage("config_error.output_not_writable", {"path": config.output_folder})])
     conn.close()
     entry = register_project(config.name, config.output_folder)
+    drive_catalog.mark_registered(config.output_folder)
     _side_bar_cache.clear()  # The side bar shows it at once
     return RedirectResponse(url=f"/projects/{entry.id}/run", status_code=303)
 
@@ -330,8 +337,63 @@ def _open_project_body(request: Request, form):
         return render(request, "open_project.html", {"value": folder, "summary": summary, "error": None})
 
     entry = register_project(summary.name or Path(folder).name, folder)
+    drive_catalog.mark_registered(folder)
     _side_bar_cache.clear()  # The side bar shows it at once
     return RedirectResponse(url=f"/projects/{entry.id}/run", status_code=303)
+
+
+# --- 2.1.11: the project is listed and its folder is somewhere else -----------
+
+
+@router.get("/projects/{project_id}/locate", response_class=HTMLResponse)
+def locate_project_screen(request: Request, project_id: int):
+    """Onde está a pasta de um projeto da lista cujo caminho gravado não
+    existe mais. É a tela que o erro de pasta ausente mostra, e o botão
+    "Localizar" da lista leva a ela."""
+    entry = _project_or_404(project_id)
+    return render(request, "project_missing.html", {"project": entry, "value": "", "error": None})
+
+
+@router.post("/projects/{project_id}/locate", response_class=HTMLResponse)
+async def locate_project(request: Request, project_id: int):
+    form = await request.form()
+    return await run_in_threadpool(_locate_project_body, request, project_id, form)
+
+
+def _locate_project_body(request: Request, project_id: int, form):
+    """Troca o caminho do projeto na lista, sem mover nada. O id fica (os
+    Conjuntos guardam o id), e o que esta máquina guarda pelo caminho
+    acompanha (`relocation.adopt_new_path`). A conferência é só de leitura:
+    olhar uma pasta nunca cria nada nela."""
+    from ..paths import folder_key
+
+    entry = _project_or_404(project_id)
+    folder = str(form.get("located_output_folder", "")).strip()
+
+    def _refuse(error: str):
+        return render(
+            request, "project_missing.html", {"project": entry, "value": folder, "error": error}, status_code=400,
+        )
+
+    if not folder:
+        return _refuse("open_project.error_empty")
+    if describe_project(folder) is None:
+        return _refuse("open_project.error_not_found")
+    key = folder_key(folder)
+    catalog_dir = catalog_folder()
+    for other in list_projects():
+        if other.id != project_id and folder_key(other.resolved_output_folder(catalog_dir)) == key:
+            return _refuse("locate.error_already_listed")
+
+    if folder_key(entry.output_folder) != key:
+        try:
+            _release_project(entry.output_folder, project_id, keep_lock_file=True)
+        except StepStillRunning:
+            return _step_busy_response(request, project_id, "run.step_busy.stopping")
+        relocation.adopt_new_path(entry.output_folder, folder)
+    drive_catalog.mark_registered(folder)
+    _side_bar_cache.clear()
+    return RedirectResponse(url=f"/projects/{project_id}/run", status_code=303)
 
 
 @router.post("/select-folder", response_class=HTMLResponse)
@@ -430,6 +492,10 @@ def _delete_project_unlocked(request: Request, project_id: int, form):
         _release_project(entry.output_folder, project_id)
     except StepStillRunning:
         return _step_busy_response(request, project_id, "run.step_busy.stopping")
+    # 2.1.11: a marca vai para a lista do Drive antes, para os outros
+    # computadores tirarem o projeto da lista deles (e para a próxima
+    # abertura da tela de Projetos, aqui, não trazê-lo de volta).
+    drive_catalog.mark_removed(entry.output_folder)
     delete_project(entry, delete_files)
     _side_bar_cache.clear()  # The side bar shows it at once
 

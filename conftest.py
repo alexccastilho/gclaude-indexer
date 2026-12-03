@@ -36,6 +36,13 @@ os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
 
 os.environ.setdefault("GCLAUDE_INDEXER_LANGUAGE", "pt")
 
+# 2.1.11: o programa procura sozinho os "Meu Drive" da máquina e grava neles a
+# lista de projetos (`drive_catalog.py`). A suíte nunca lê nem grava nas
+# unidades reais do Drive de quem a roda: desligado para o processo inteiro,
+# como o `OLLAMA_HOST`. Quem testa a lista no Drive troca
+# `drive_catalog.my_drive_folders` por pastas temporárias no próprio teste.
+os.environ["GCLAUDE_INDEXER_DRIVE_CATALOG"] = "off"
+
 
 import pytest
 

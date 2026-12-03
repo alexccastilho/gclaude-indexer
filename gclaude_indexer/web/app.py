@@ -38,7 +38,8 @@ from . import (
     routes_settings, routes_update, state,
 )
 from .project_access import (
-    IncompleteSyncError, LockAbandonedError, LockBlockedError, RelocationBusyError, RelocationNeededError,
+    IncompleteSyncError, LockAbandonedError, LockBlockedError, ProjectFolderMissingError, RelocationBusyError,
+    RelocationNeededError,
 )
 from .rendering import WEB_ROOT, render, templates
 from .routes_relocation import _render_relocation
@@ -170,6 +171,17 @@ def _handle_incomplete_sync(request: Request, exc: IncompleteSyncError):
     return render(
         request, "incomplete_sync.html",
         {"project": exc.entry, "message_key": exc.message_key, "message_params": exc.message_params}, status_code=409,
+    )
+
+
+@app.exception_handler(ProjectFolderMissingError)
+def _handle_project_folder_missing(request: Request, exc: ProjectFolderMissingError):
+    # 2.1.11: a sondagem guarda o que já mostra; a página inteira explica e
+    # pede o lugar novo da pasta. 404, para o navegador não guardar.
+    if request.headers.get("hx-request"):
+        return Response(status_code=204)
+    return render(
+        request, "project_missing.html", {"project": exc.entry, "value": "", "error": None}, status_code=404,
     )
 
 
