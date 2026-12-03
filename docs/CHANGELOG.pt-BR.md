@@ -15,6 +15,20 @@ não por versão semântica: a versão reportada pelo aplicativo
 16. A `1.0.1` é o primeiro incremento, e publica tudo o que o bloco da fase
 16, mais abaixo, vinha carregando como não lançado.
 
+## [2.1.11] - 2026-12-03
+
+Um projeto gravado no Google Drive aparece em todo computador que tem o mesmo Drive, sem configurar nada, e um projeto cuja pasta mudou de caminho é reencontrado em vez de responder com erro.
+
+### Alterado
+
+- **A lista de projetos acompanha o Google Drive sozinha.** Os projetos já ficavam no Drive; a lista deles ficava em cada máquina, e um projeto aparecia num computador e não no outro, a menos que o catálogo compartilhado tivesse sido configurado nos dois. Agora o programa mantém a lista dentro de cada "Meu Drive" que encontra (`.gclaude-indexer/projects.json`, com o caminho relativo ao "Meu Drive"), e na tela de Projetos cada computador publica os projetos que tem e adota os que ainda não conhece. A pasta de um projeto só aparece depois que o Drive termina de baixá-la. Projeto gravado fora do Drive continua na lista da máquina que o tem.
+- **Excluir um projeto num computador o tira da lista dos outros.** A exclusão fica registrada na lista do Drive. Nada sai de uma lista por estar ausente desse arquivo, só por ter sido excluído, e nunca um projeto aberto ou com etapa rodando; criar ou abrir o projeto de novo desfaz a marca. Os outros computadores nunca apagam a pasta.
+- **Projeto fora do ar tem "Localizar" ao lado de "Excluir".** A tela de Projetos só oferecia "Excluir" para um projeto cuja pasta não estava no caminho gravado.
+
+### Corrigido
+
+- **Projeto cuja pasta mudou de caminho não responde mais com erro 500.** A lista guarda o caminho absoluto da pasta de saída, e o Drive o muda sozinho: outra letra de unidade, ou o "Meu Drive" passa a ser espelhado numa pasta local e na unidade fica só um atalho para ela. As telas Execução, Atualizar, Resultado, Busca e Instruções então falhavam com erro interno, e o "Abrir projeto existente" recusava o caminho antigo. Agora o programa procura a mesma pasta dentro dos "Meu Drive" do momento e, com um candidato único que tenha o projeto de mesmo nome, corrige o caminho no lugar: mesmo projeto, mesmo id, e a conversão não é refeita. Quando não dá para saber, uma tela mostra o caminho gravado e pergunta onde a pasta está agora.
+
 ## [2.1.10] - 2026-12-02
 
 Um documento apagado da pasta de origem sai do índice, e dos relatórios, sem ninguém precisar confirmar. Os grupos que a mudança não alcançou mantêm a classificação; num grupo que perdeu um documento, os trechos daquele documento em diante são classificados de novo.

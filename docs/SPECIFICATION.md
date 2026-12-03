@@ -251,6 +251,28 @@ folder**, and that relative path wins on read: the drive letter differs
 between machines (section 11.5), so the absolute path written by one
 computer is meaningless on the next.
 
+Since 2.1.11 the list also follows Google Drive with nothing to set up
+(`drive_catalog.py`). The program finds each "My Drive" of the machine (the
+folder on the Drive volume, or the target of the `My Drive.lnk` shortcut the
+client leaves there when it mirrors the account to a local folder) and keeps
+`.gclaude-indexer/projects.json` in it: the projects of that account, by
+path relative to "My Drive", and the ones deleted. On the Projects screen
+each machine publishes the projects it has there and takes in the ones it
+does not know, once their folder has arrived; the machine-local catalog
+stays the one the rest of the program reads, and ids stay per machine. An
+entry leaves a machine's list only through a deletion mark, never for being
+absent from the file, and never while the project is open or running;
+registering the project again removes the mark. An unreadable file is left
+alone. An entry whose folder is no longer at the recorded path is looked up
+by the tail of that path inside the current "My Drive" folders and, given a
+single candidate holding a project of the same name that is not another
+entry, corrected in place (`relocation.adopt_new_path`: catalog, sync
+registry and local work folder, same id). Otherwise the project screens
+answer 404 with a form asking where the folder is now
+(`/projects/{id}/locate`) instead of an internal error.
+`GCLAUDE_INDEXER_DRIVE_CATALOG=off` turns all of it off; the test suite
+runs that way.
+
 ## 5. Processing steps
 
 Each step is an independent function that reads from and writes to the

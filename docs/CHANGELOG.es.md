@@ -15,6 +15,20 @@ por versión semántica: la versión que informa la aplicación
 hasta la fase 16. La `1.0.1` es el primer incremento, y publica todo lo que
 el bloque de la fase 16, más abajo, venía arrastrando como no publicado.
 
+## [2.1.11] - 2026-12-03
+
+Un proyecto guardado en Google Drive aparece en toda computadora que tiene el mismo Drive, sin configurar nada, y un proyecto cuya carpeta cambió de ruta se vuelve a encontrar en lugar de responder con error.
+
+### Cambiado
+
+- **La lista de proyectos sigue a Google Drive por sí sola.** Los proyectos ya estaban en Drive; la lista de ellos quedaba en cada máquina, y un proyecto aparecía en una computadora y no en la otra, salvo que el catálogo compartido se hubiera configurado en las dos. Ahora el programa mantiene la lista dentro de cada "Mi unidad" que encuentra (`.gclaude-indexer/projects.json`, con la ruta relativa a "Mi unidad"), y en la pantalla de Proyectos cada computadora publica los proyectos que tiene y adopta los que todavía no conoce. La carpeta de un proyecto solo aparece cuando Drive termina de descargarla. Un proyecto guardado fuera de Drive sigue en la lista de la máquina que lo tiene.
+- **Eliminar un proyecto en una computadora lo quita de la lista de las otras.** La eliminación queda registrada en la lista de Drive. Nada sale de una lista por estar ausente de ese archivo, solo por haber sido eliminado, y nunca un proyecto abierto o con una etapa en ejecución; crear o abrir el proyecto de nuevo deshace la marca. Las otras computadoras nunca borran la carpeta.
+- **Un proyecto fuera de alcance tiene "Localizar" junto a "Eliminar".** La pantalla de Proyectos solo ofrecía "Eliminar" para un proyecto cuya carpeta no estaba en la ruta registrada.
+
+### Corregido
+
+- **Un proyecto cuya carpeta cambió de ruta ya no responde con error 500.** La lista guarda la ruta absoluta de la carpeta de salida, y Drive la cambia por sí solo: otra letra de unidad, o "Mi unidad" pasa a reflejarse en una carpeta local y en la unidad queda solo un acceso directo a ella. Las pantallas Ejecución, Actualizar, Resultado, Búsqueda e Instrucciones fallaban entonces con error interno, y "Abrir proyecto existente" rechazaba la ruta antigua. Ahora el programa busca la misma carpeta dentro de las "Mi unidad" del momento y, con un candidato único que tenga el proyecto del mismo nombre, corrige la ruta en su lugar: mismo proyecto, mismo id, y la conversión no se rehace. Cuando no puede saberlo, una pantalla muestra la ruta registrada y pregunta dónde está la carpeta ahora.
+
 ## [2.1.10] - 2026-12-02
 
 Un documento borrado de la carpeta de origen sale del índice, y de los informes, sin que nadie tenga que confirmarlo. Los grupos que el cambio no alcanzó conservan la clasificación; en un grupo que perdió un documento, los tramos desde ese documento en adelante se clasifican de nuevo.

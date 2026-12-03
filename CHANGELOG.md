@@ -9,6 +9,20 @@ semantic version: the reported application version (`SYSTEM_VERSION` in
 first bump, and it releases everything the phase 16 block below had been
 carrying as unreleased.
 
+## [2.1.11] - 2026-12-03
+
+A project stored in Google Drive shows up on every computer that has the same Drive, with nothing to set up, and a project whose folder changed path is found again instead of answering with an error.
+
+### Changed
+
+- **The project list follows Google Drive by itself.** The projects were already in Drive; the list of them was kept on each machine, so a project showed up on one computer and not on the other unless the shared catalog had been set up on both. Now the program keeps the list inside each "My Drive" it finds (`.gclaude-indexer/projects.json`, with the path relative to "My Drive"), and on the Projects screen each computer publishes the projects it has and takes in the ones it does not know yet. A project's folder shows up only once Drive has finished downloading it. A project stored outside Drive stays on the list of the machine that holds it.
+- **Deleting a project on one computer takes it off the list on the others.** The deletion is recorded in the list in Drive. Nothing leaves a list for being absent from that file, only for having been deleted, and never a project that is open or has a step running; creating or opening the project again undoes the mark. The other computers never delete the folder.
+- **A project off the air has "Locate" next to "Delete".** The Projects screen offered only "Delete" for a project whose folder was not at the recorded path.
+
+### Fixed
+
+- **A project whose folder changed path no longer answers with error 500.** The list keeps the absolute path of the output folder, and Drive changes it by itself: another drive letter, or "My Drive" starts being mirrored to a local folder and the drive keeps only a shortcut to it. The Execution, Update, Result, Search and Instructions screens then failed with an internal error, and "Open existing project" refused the old path. Now the program looks for the same folder inside the "My Drive" folders of the moment and, with a single candidate that holds the project of the same name, corrects the path in place: same project, same id, and the conversion is not redone. When it cannot tell, a screen shows the recorded path and asks where the folder is now.
+
 ## [2.1.10] - 2026-12-02
 
 A document deleted from the source folder leaves the index, and the reports, without anyone having to confirm it. The groups the change did not reach keep their classification; in a group that lost a document, the sections from that document on are classified again.
