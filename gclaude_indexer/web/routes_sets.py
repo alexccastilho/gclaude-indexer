@@ -10,7 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 from urllib.parse import quote
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Request
 from starlette.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, RedirectResponse
 
@@ -19,6 +19,7 @@ from .. import claude_package, combined_package, drive_catalog
 from ..output_names import INDEX_FILENAME
 from ..sets import SetEntry, SetMember, find_set, list_sets, member_label, propose_alias, remove_set, save_set
 from .i18n import translate
+from .project_access import TranslatedHTTPException
 from .rendering import _request_language, _zip_response, render
 
 
@@ -31,7 +32,7 @@ router = APIRouter()
 def _set_or_404(set_id: int) -> SetEntry:
     entry = find_set(set_id)
     if entry is None:
-        raise HTTPException(status_code=404, detail="Conjunto não encontrado nesta máquina.")
+        raise TranslatedHTTPException(404, "error.set_not_found")
     return entry
 
 

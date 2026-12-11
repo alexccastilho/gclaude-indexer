@@ -34,7 +34,7 @@ from . import lexml
 from .artifacts import legislation_file_test, norm_links_by_file
 from .fulltext import MATCH_END, MATCH_START
 from .fulltext import search as fulltext_search
-from .i18n import DEFAULT_LANGUAGE, translate
+from .i18n import DEFAULT_LANGUAGE, translate, valid_language
 from .output_names import NORMS_FILENAME
 from .paths import PROJECT_DB_NAME
 from .project import read_project
@@ -140,30 +140,44 @@ def run(
     return "\n".join(lines) + "\n"
 
 
+def _help_language(argv: list[str]) -> str:
+    """The `--language` (or `--idioma`) of `argv`, or the default one."""
+    for position, argument in enumerate(argv):
+        option, separator, value = argument.partition("=")
+        if option in ("--language", "--idioma"):
+            return valid_language(value if separator else next(iter(argv[position + 1:]), None))
+    return DEFAULT_LANGUAGE
+
+
 def main(argv: list[str] | None = None) -> int:
+    # Before the arguments: the help and the argument errors have accents.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+    # The help is printed while the arguments are parsed, so the language
+    # is read before them.
+    language = _help_language(sys.argv[1:] if argv is None else argv)
+    t = lambda key: translate(language, f"buscar.help.{key}")  # noqa: E731
+
     # No abbreviations: each option has two spellings, and a short form that
     # fits both, or another option added later, would be ambiguous.
     parser = argparse.ArgumentParser(
         allow_abbrev=False,
-        prog="buscar", description="Busca por tema na pasta de saída de um projeto do GClaude Indexer.",
+        prog="buscar", description=t("description"),
     )
-    parser.add_argument("folder", help="pasta de saída do projeto (a que tem project.db)")
-    parser.add_argument("term", nargs="+", help='palavras, "frase entre aspas" ou prefixo*')
+    parser.add_argument("folder", help=t("folder"))
+    parser.add_argument("term", nargs="+", help=t("term"))
     # The Portuguese spellings are the ones the generated `buscar.bat` and
     # the instructions in each output folder teach: they stay as aliases.
-    parser.add_argument("--group", "--grupo", dest="group", default=None, help="só este grupo")
+    parser.add_argument("--group", "--grupo", dest="group", default=None, help=t("group"))
     parser.add_argument("--legislation-only", "--so-legislacao", dest="legislation_only", action="store_true",
-                        help="só páginas de normas do Planalto")
+                        help=t("legislation"))
     parser.add_argument("--limit", "--limite", dest="limit", type=int, default=20,
-                        help="quantos trechos mostrar (padrão 20)")
-    parser.add_argument("--lexml", action="store_true", help="consultar também o LexML")
+                        help=t("limit"))
+    parser.add_argument("--lexml", action="store_true", help=t("lexml"))
     parser.add_argument("--language", "--idioma", dest="language", default=DEFAULT_LANGUAGE,
-                        choices=("pt", "en", "es"))
+                        choices=("pt", "en", "es"), help=t("language"))
     args = parser.parse_args(argv)
-
-    for stream in (sys.stdout, sys.stderr):
-        if hasattr(stream, "reconfigure"):
-            stream.reconfigure(encoding="utf-8", errors="replace")
     folder = Path(args.folder)
     if not (folder / PROJECT_DB_NAME).exists():
         print(translate(args.language, "buscar.no_project", folder=str(folder), db=PROJECT_DB_NAME), file=sys.stderr)

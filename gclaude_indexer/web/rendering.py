@@ -19,6 +19,7 @@ from fastapi import Request
 from fastapi.responses import HTMLResponse, Response
 from fastapi.templating import Jinja2Templates
 
+from ..error_texts import localize_error
 from ..catalog import catalog_folder, list_projects
 from ..staleness import is_stale as source_is_stale
 from .step_state import last_known_status
@@ -71,6 +72,7 @@ def render(request: Request, template_name: str, context: dict | None = None, st
     layout = valid_layout(request.cookies.get(LAYOUT_COOKIE_NAME))
     full_context = dict(context or {})
     full_context.setdefault("t", lambda key, **kw: translate(language, key, **kw))
+    full_context.setdefault("error_text", lambda text: localize_error(text, language))
     full_context.setdefault("datetime", lambda value: format_datetime(value, language))
     full_context.setdefault("date", lambda value: format_date(value, language))
     full_context.setdefault("current_language", language)
