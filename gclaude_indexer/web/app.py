@@ -24,12 +24,13 @@ import time
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
-from fastapi.responses import Response
+from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from ..artifacts import write_machine_search_command
 from ..config import default_value
 from ..db import is_lock_error
+from ..error_texts import localize_error
 from ..staleness import record_loaded_source
 from . import (
     auth, routes_auth, routes_instructions, routes_projects, routes_relocation, routes_result, routes_run, routes_sets,
@@ -40,13 +41,15 @@ from .project_access import (
     ProjectTooNewError,
     RelocationBusyError,
     RelocationNeededError,
+    TranslatedHTTPException,
 )
-from .rendering import WEB_ROOT, render, templates
+from .i18n import translate
+from .rendering import WEB_ROOT, _request_language, render, templates
 from .routes_relocation import _render_relocation
 from .state import _OPERATIONS_IN_PROGRESS, _SLOTS_LOCK, _release_all_projects
 
 
-SYSTEM_VERSION = "0.1.0"
+SYSTEM_VERSION = "0.1.1"
 # The About page shows it (`about.html`); the build reads the line above.
 templates.env.globals["system_version"] = SYSTEM_VERSION
 
@@ -301,6 +304,13 @@ def _handle_project_folder_missing(request: Request, exc: ProjectFolderMissingEr
 
 
 # --- utilities ---------------------------------------------------------------
+
+
+@app.exception_handler(TranslatedHTTPException)
+def _handle_translated_http(request: Request, exc: TranslatedHTTPException):
+    language = _request_language(request)
+    params = {name: localize_error(str(value), language) for name, value in exc.params.items()}
+    return JSONResponse({"detail": translate(language, exc.key, **params)}, status_code=exc.status_code)
 
 
 @app.exception_handler(sqlite3.OperationalError)

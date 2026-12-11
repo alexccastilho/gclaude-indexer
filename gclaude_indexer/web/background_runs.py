@@ -25,6 +25,7 @@ from pathlib import Path
 
 from ..config import ProjectConfig
 from ..db import READER_TIMEOUT_SECONDS
+from ..error_texts import localize_error
 from ..file_status import CONVERTED, DISCOVERED, EXTRACTED, SKIPPED, WINDOW_DONE
 from ..i18n import DEFAULT_LANGUAGE, translate
 from ..run_control import StopSignal
@@ -440,7 +441,7 @@ class TaskManager:
             except source_folder.SourceFolderStalled as exc:
                 task.error = translate(language or DEFAULT_LANGUAGE, "error.folder_stalled", folder=str(exc.folder))
             except Exception as exc:  # never brings down the server
-                task.error = str(exc)[:500]
+                task.error = localize_error(str(exc)[:500], language or DEFAULT_LANGUAGE)
             finally:
                 task.finished_at = time.monotonic()
                 # Own connection (the `work_conn` above is already closed,

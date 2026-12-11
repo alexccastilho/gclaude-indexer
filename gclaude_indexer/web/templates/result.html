@@ -222,7 +222,7 @@
   </li>
   {% endfor %}
   {% for failure in pending.failures %}
-  <li>{{ t('result.pending_failure') }} <code>{{ failure.relative_path }}</code>: {{ failure.error }}</li>
+  <li>{{ t('result.pending_failure') }} <code>{{ failure.relative_path }}</code>: {{ error_text(failure.error) }}</li>
   {% endfor %}
 </ul>
 {% if pending.windows_pending > 0 or pending.gaps %}

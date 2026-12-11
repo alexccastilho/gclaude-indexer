@@ -45,6 +45,7 @@ from .artifacts import (
 from .catalog import CatalogEntry, find_member
 from .claude_package import GUIDE_FILENAME, RAG_THRESHOLD_TOKENS, BudgetEntry, budget, candidate_files, package_plan
 from .config import ConfigError, ProjectConfig, default_value
+from .error_texts import localize_error
 from .i18n import _REFERENCE_LANGUAGE, DEFAULT_LANGUAGE, translate
 from .managed_block import SOURCE_OF_TRUTH_RULE, merge_managed, write_managed
 from .output_names import (
@@ -175,7 +176,7 @@ def load_members(entry: SetEntry, language: str = DEFAULT_LANGUAGE) -> list[Memb
             members.append(Member(member, catalog, None, False, t("combined.reason_unreadable", detail=detail)))
             continue
         except (sqlite3.Error, ValueError, OSError) as exc:
-            members.append(Member(member, catalog, None, False, t("combined.reason_unreadable", detail=str(exc))))
+            members.append(Member(member, catalog, None, False, t("combined.reason_unreadable", detail=localize_error(str(exc), language))))
             continue
         conn.close()
         # The folder is the catalog's, which has already resolved this

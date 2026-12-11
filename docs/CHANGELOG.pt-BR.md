@@ -2,6 +2,13 @@
 
 Todas as mudanças relevantes deste projeto estão neste arquivo. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o projeto adota o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [0.1.1] - 2026-12-11
+
+### Corrigido
+
+- As mensagens de erro de arquivos que não puderam ser lidos agora aparecem no idioma da interface, inclusive as gravadas por execuções anteriores.
+- A ajuda do comando de busca, o `buscar.bat` e os avisos de projeto ou conjunto não encontrado saem em português, inglês ou espanhol, e não mais só em português.
+
 ## [0.1.0] - 2026-12-10
 
 Primeira versão. Enquanto a versão maior for zero, qualquer coisa pode mudar de uma versão para outra.

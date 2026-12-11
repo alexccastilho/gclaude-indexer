@@ -34,13 +34,14 @@ from pathlib import Path
 
 from . import lexml, planalto
 from .config import ProjectConfig
+from .error_texts import localize_error
 from .events import event_message, record_event
 from .file_status import (
     ALL_FILE_STATUSES, AWAITING_PROCESSING, CONVERSION_SUCCEEDED, DUPLICATE, FAILED, OUT_OF_INDEX, SKIPPED, WINDOW_DONE, WINDOW_PENDING,
     in_params,
 )
 from .html_text import STRUCK_MARK
-from .i18n import _REFERENCE_LANGUAGE, has_key, translate
+from .i18n import _REFERENCE_LANGUAGE, DEFAULT_LANGUAGE, has_key, translate
 from .instructions_dedup import detect, is_only_generated
 from .paths import LOCAL_FOLDER_ENV, LOCAL_FOLDER_NAME, machine_local_folder
 from .managed_block import (
@@ -416,7 +417,7 @@ def write_machine_search_command() -> Path | None:
     return path
 
 
-def generate_search_launcher(config: ProjectConfig) -> Path:
+def generate_search_launcher(config: ProjectConfig, language: str = DEFAULT_LANGUAGE) -> Path:
     """`buscar.bat` in the output folder: `buscar.bat saneamento --lexml`
     runs `search_cli` over this folder with the program's own Python. It
     exists because Claude Code works in the output folder and does not know
@@ -433,13 +434,13 @@ def generate_search_launcher(config: ProjectConfig) -> Path:
     path = Path(config.output_folder) / SEARCH_LAUNCHER_FILENAME
     lines = [
         "@echo off",
-        "rem GClaude Indexer: busca por tema nesta pasta de saida.",
-        f"rem Uso: {SEARCH_LAUNCHER_FILENAME} <termo> [--grupo G] [--so-legislacao] [--limite N] [--lexml]",
+        f"rem GClaude Indexer: {translate(language, 'buscar.bat.about')}",
+        f"rem {translate(language, 'buscar.bat.usage', command=SEARCH_LAUNCHER_FILENAME)}",
         "chcp 65001 >nul",
         f'set "GCI_LOCAL=%{LOCAL_FOLDER_ENV}%"',
         f'if not defined GCI_LOCAL set "GCI_LOCAL=%LOCALAPPDATA%\\{LOCAL_FOLDER_NAME}"',
         f'if not exist "%GCI_LOCAL%\\{MACHINE_SEARCH_COMMAND_FILENAME}" (',
-        "  echo GClaude Indexer: abra o programa uma vez neste computador para a busca funcionar.",
+        f"  echo GClaude Indexer: {translate(language, 'buscar.bat.open_first')}",
         "  exit /b 1",
         ")",
         f'call "%GCI_LOCAL%\\{MACHINE_SEARCH_COMMAND_FILENAME}" "%~dp0." %*',
@@ -1568,7 +1569,9 @@ def _review_lines(conn, config: ProjectConfig, language: str, t, cap: _Capped) -
     if not failures:
         lines.append(t("artifact.review.failures_none"))
     else:
-        lines += cap.take(failures, lambda f: f"- {_code(f['relative_path'])}: {f['error']}")
+        lines += cap.take(
+            failures, lambda f: f"- {_code(f['relative_path'])}: {localize_error(f['error'], language)}"
+        )
 
     lines += ["", f"## {t('artifact.review.ignored_section')}"]
     lines += _ignored_files_lines(conn, t, cap)
@@ -2275,7 +2278,7 @@ def _generate_all(conn, config: ProjectConfig, language: str, should_stop=None) 
     reading = generate_reading_md(conn, config, language)
     if reading:
         written["reading"] = reading
-    written["search_launcher"] = generate_search_launcher(config)
+    written["search_launcher"] = generate_search_launcher(config, language)
     written["claude_md"] = generate_claude_md(config, language)
     for extra in indices[1:]:
         written[f"index:{extra.stem}"] = extra

@@ -39,6 +39,7 @@ import sqlite3
 from datetime import datetime
 from pathlib import Path
 
+from .error_texts import localize_param
 from .i18n import DEFAULT_LANGUAGE, has_key, translate, unwrap_nested
 
 LEVELS = {"info", "warning", "error"}
@@ -50,12 +51,13 @@ def _render_params(language: str, params: dict[str, object]) -> dict[str, object
     """Resolves any `i18n.nested(...)` marker in `params` into real,
     language-correct text before it is substituted into the outer
     template — see `nested()`'s docstring for why this indirection exists.
-    Plain values pass through unchanged."""
+    Plain values pass through unchanged, except an error text of the
+    program, which is stored in Portuguese (`error_texts.py`)."""
     rendered: dict[str, object] = {}
     for name, value in params.items():
         inner = unwrap_nested(value)
         if inner is None:
-            rendered[name] = value
+            rendered[name] = localize_param(name, value, language)
         else:
             inner_key, inner_params = inner
             rendered[name] = translate(language, inner_key, **_render_params(language, inner_params))

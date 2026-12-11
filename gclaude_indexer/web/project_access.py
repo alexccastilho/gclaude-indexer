@@ -41,12 +41,23 @@ _FIRST_VISIT = threading.Lock()
 _FIRST_VISIT_LOCKS: dict[str, threading.Lock] = {}
 
 
+class TranslatedHTTPException(HTTPException):
+    """An `HTTPException` whose `detail` is a translation key: it is raised
+    where the request's language is not known, and `app.py`'s handler, which
+    has the request, renders it."""
+
+    def __init__(self, status_code: int, key: str, **params: object):
+        super().__init__(status_code=status_code, detail=key)
+        self.key = key
+        self.params = params
+
+
 def _project_or_404(project_id: int) -> CatalogEntry:
     """The catalog entry (`find_project`, resolved for this machine), or
     the 404 every project route answers when it is not there."""
     entry = find_project(project_id)
     if entry is None:
-        raise HTTPException(status_code=404, detail="Projeto não encontrado no catálogo local.")
+        raise TranslatedHTTPException(404, "error.project_not_found")
     return entry
 
 
@@ -186,11 +197,11 @@ def _loading_errors():
         # project's saved config failed re-validation), not part of the
         # normal form-submission flow.
         details = "; ".join(translate(DEFAULT_LANGUAGE, e.key, **e.params) for e in exc.errors)
-        raise HTTPException(status_code=500, detail=f"Configuração do projeto inválida: {details}")
+        raise TranslatedHTTPException(500, "error.project_config_invalid", details=details)
     # `sqlite3.Error` is left to pass: a busy database is answered by the
     # application's own handler (204 for a poll, 503 for a page).
     except (ValueError, OSError) as exc:
-        raise HTTPException(status_code=500, detail=f"Não foi possível abrir o projeto: {exc}")
+        raise TranslatedHTTPException(500, "error.project_open_failed", details=str(exc))
 
 
 def _load(entry: CatalogEntry, timeout: float):
@@ -347,11 +358,5 @@ def _settle_relocation(project_id: int, entry: CatalogEntry) -> CatalogEntry:
     if not relocation.recover(entry.output_folder, on_finalize=_after_relocation):
         if relocation.in_flight(entry.output_folder):
             raise RelocationBusyError()
-        raise HTTPException(
-            status_code=503,
-            detail=(
-                "A mudança de pasta deste projeto foi interrompida e não pôde ser concluída nem "
-                "desfeita agora (uma das pastas está inacessível). Conecte a unidade e abra de novo."
-            ),
-        )
+        raise TranslatedHTTPException(503, "error.relocation_interrupted")
     return _project_or_404(project_id)
