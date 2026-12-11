@@ -1,0 +1,24 @@
+{% import "_macros.html" as m %}
+<table class="table">
+  <thead>
+    <tr><th>{{ t('run.column_step') }}</th><th>{{ t('run.column_status') }}</th><th>{{ t('run.column_count') }}</th></tr>
+  </thead>
+  <tbody>
+    {% for step in steps %}
+    <tr class="step-{{ step.status }}">
+      <td>{{ t('step.' + step.chave + '.title') }}</td>
+      <td><span class="status status-{{ step.status }}">{{ t('status.' + step.status) }}</span></td>
+      <td>{{ t('step.' + step.chave + ('.count_ignored' if step.vars.ignored is defined else '.count'), **step.vars) }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% if show_done_notice %}
+<div class="completion-notice">
+  {{ m.icon('check') }}
+  <span>{{ t('run.finished_notice', items=quality.total_items, score=quality.score) }}</span>
+  <a href="/projects/{{ project.id }}/result">{{ t('run.finished_view_result') }} {{ m.icon('open') }}</a>
+</div>
+{% endif %}
+

@@ -1,0 +1,92 @@
+# Project metadata and tool settings.
+#
+# The application is not installed as a package: the installer copies the
+# source tree and runs `pip install -r requirements.txt` (see `install.ps1`
+# and `launcher.py`). So the two facts below are read from where the
+# product already keeps them, never copied here:
+#   - the version, from `SYSTEM_VERSION` in `gclaude_indexer/web/app.py`;
+#   - the runtime dependencies, from `requirements.txt`.
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gclaude-indexer"
+description = "Local indexer for document collections, for use with Claude."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.14,<3.15"
+dynamic = ["version", "dependencies"]
+
+[tool.setuptools]
+packages = ["gclaude_indexer", "gclaude_indexer.web"]
+
+[tool.setuptools.dynamic]
+version = { attr = "gclaude_indexer.web.app.SYSTEM_VERSION" }
+dependencies = { file = ["requirements.txt"] }
+
+# --- Ruff --------------------------------------------------------------------
+#
+# The project folder is synced by Google Drive, so no tool may write a cache
+# into it. Both caches below go to the per-user local folder.
+
+[tool.ruff]
+target-version = "py314"
+line-length = 120
+cache-dir = "${LOCALAPPDATA}/GClaudeIndexer-dev/cache/ruff"
+extend-exclude = ["dist", "graphify-out", "demo"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "UP", "S"]
+# Existing findings, kept out so that `ruff check` passes today
+# and any rule not listed here already guards new code. Each code leaves
+# this list when its findings are fixed; none is ignored for good.
+ignore = [
+    "E501",   # 768 long lines
+    "S608",   # 38, all checked by hand: constant fragments and `?` placeholders
+    "B023", "B904", "B905", "B007", "B010",
+    "UP012", "UP015", "UP017", "UP031", "UP035", "UP037",
+    "S310", "S603", "S607",    # URL open and subprocess calls, reviewed in the audit
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Security rules stay on for every other file, so new code is checked. The
+# files below hold the findings that existed when it was set up.
+"gclaude_indexer/_nowindow_site/sitecustomize.py" = ["S110"]
+"gclaude_indexer/artifacts.py" = ["S324"]
+"gclaude_indexer/combined_package.py" = ["S101"]
+"gclaude_indexer/components.py" = ["S110"]
+"gclaude_indexer/conversion.py" = ["S110"]
+"gclaude_indexer/drive_catalog.py" = ["S110"]
+"gclaude_indexer/engine_local.py" = ["S110"]
+"gclaude_indexer/file_types.py" = ["S105"]
+"gclaude_indexer/gpu_budget.py" = ["S110"]
+"gclaude_indexer/install_diagnostics.py" = ["S110"]
+"gclaude_indexer/lexml.py" = ["S314"]
+"gclaude_indexer/local_models.py" = ["S110"]
+"gclaude_indexer/media.py" = ["S110"]
+"gclaude_indexer/outlook.py" = ["S110", "S112"]
+"gclaude_indexer/pipeline.py" = ["S110"]
+"gclaude_indexer/reading_parts.py" = ["S324"]
+"gclaude_indexer/resources.py" = ["S110"]
+"gclaude_indexer/sensor_service.py" = ["S110"]
+"gclaude_indexer/sensors.py" = ["S110", "S112"]
+"gclaude_indexer/settings_proposal.py" = ["S112", "S311"]
+"gclaude_indexer/system_locale.py" = ["S110"]
+"gclaude_indexer/web/background_runs.py" = ["S110"]
+"gclaude_indexer/web/routes_result.py" = ["S704"]
+"gclaude_indexer/worker_pool.py" = ["S110"]
+"tools/generate_tessdata_manifest.py" = ["S324"]
+
+# --- mypy --------------------------------------------------------------------
+#
+# Baseline: 135 errors in 42 files. Not a gate yet; the number
+# may only go down.
+
+[tool.mypy]
+python_version = "3.14"
+files = ["gclaude_indexer", "launcher.py", "run_server.py"]
+ignore_missing_imports = true
+cache_dir = "$LOCALAPPDATA/GClaudeIndexer-dev/cache/mypy"

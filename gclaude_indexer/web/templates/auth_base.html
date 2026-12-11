@@ -1,0 +1,34 @@
+{% import "_macros.html" as m %}
+{# The screens before the login. On their own, never inside `base.html`:
+   that one draws the side bar with every project's name, and nothing of
+   the person's work may show to someone who has not logged in. #}
+<!doctype html>
+<html lang="{{ current_language }}" data-theme="{{ current_theme }}" data-layout="standard">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ t('app.name') }}{% endblock %}</title>
+<link rel="icon" type="image/png" href="/static/logo.png">
+<link rel="stylesheet" href="/static/style.css?v={{ static_version }}">
+<link rel="stylesheet" href="/static/layouts.css?v={{ static_version }}">
+<link rel="stylesheet" href="/static/polish.css?v={{ static_version }}">
+<link rel="stylesheet" href="/static/themes.css?v={{ static_version }}">
+</head>
+<body>
+{% include "_icons.html" %}
+<main class="content auth-page" id="content">
+  <div class="auth-box">
+    <p class="auth-brand"><img src="/static/logo.png" alt="" class="logo"> {{ t('app.name') }}</p>
+    {% block content %}{% endblock %}
+    <form method="post" action="/preferences/language" class="preference-form auth-language">
+      <select name="language" aria-label="idioma / language / idioma" onchange="this.form.submit()">
+        {% for code, name in available_languages.items() %}
+        <option value="{{ code }}" {% if code == current_language %}selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select>
+      <noscript><button type="submit" class="button">OK</button></noscript>
+    </form>
+  </div>
+</main>
+</body>
+</html>

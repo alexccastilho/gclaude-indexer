@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}{{ t('about.title') }} · {{ t('app.name') }}{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="/projects">{{ m.icon('back') }} {{ t('nav.projects') }}</a></p>
+
+<div class="card about-header">
+  <img src="/static/logo.png" alt="{{ t('app.name') }}">
+  <div>
+    <h1 style="margin-bottom:0.2rem">{{ t('app.name') }}</h1>
+    <span class="about-version">{{ t('about.version_label') }} {{ system_version }}</span>
+  </div>
+</div>
+
+<p>{{ t('about.description') }}</p>
+<p class="help">{{ t('about.technology') }}</p>
+
+<p>{{ t('about.author_label') }}: <strong>{{ author }}</strong></p>
+
+{# The only link to the outside in the whole system. It does not break
+   the promise of local processing: nothing is fetched, nothing is sent,
+   and the page only opens if the person clicks. `noopener noreferrer`
+   because a link with target="_blank" gives the destination page access
+   to the window it came from. #}
+<p>{{ t('about.project_label') }}:
+  <a href="{{ project_url }}" target="_blank" rel="noopener noreferrer">{{ project_url }}</a>
+</p>
+
+<h2>{{ t('diagnostics.title') }}</h2>
+<div class="table-scrollable">
+  <table class="install-diagnostics">
+    <thead>
+      <tr>
+        <th>{{ t('diagnostics.dependency') }}</th>
+        <th>{{ t('diagnostics.status') }}</th>
+        <th>{{ t('diagnostics.version') }}</th>
+        <th>{{ t('diagnostics.command') }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in diagnostics %}
+      <tr class="diagnostic-{{ 'present' if item.present else 'missing' }}">
+        <td>
+          {{ t('diagnostics.key.' ~ item.key) }}
+          <span class="help">({{ t('diagnostics.required' if item.required else 'diagnostics.optional') }})</span>
+        </td>
+        <td>{{ t('diagnostics.present' if item.present else 'diagnostics.missing') }}</td>
+        <td>{{ item.version or '-' }}</td>
+        <td>
+          {% if item.install_command %}
+          <input type="text" readonly value="{{ item.install_command }}" onclick="this.select()">
+          {% else %}
+          -
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2 id="components">{{ t('components.title') }}</h2>
+<p class="help">{{ t('components.help') }}</p>
+{% if removed_component %}
+<p class="notice-ok" role="status">{{ m.icon('check') }} {{ t('components.removed', name=removed_component) }}</p>
+{% endif %}
+{% if component_not_removed %}
+<p class="notice" role="alert">{{ t('components.remove_failed', name=component_not_removed) }}</p>
+{% endif %}
+{% if components %}
+<div class="table-scrollable">
+  <table class="components-list">
+    <thead>
+      <tr>
+        <th>{{ t('components.name') }}</th>
+        <th>{{ t('components.size') }}</th>
+        <th>{{ t('components.license') }}</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in components %}
+      <tr>
+        <td>{{ item.name }}</td>
+        <td>{{ t('components.size_mb', mb=(item.size / 1048576) | round(1)) }}</td>
+        <td>{{ item.license }}</td>
+        <td class="col-actions">
+          {# Only deletes from this machine's private folder; if the component
+             is needed again, it is downloaded again. That is why it asks
+             for no confirmation. #}
+          <form method="post" action="/about/components/remove" style="display:inline">
+            <input type="hidden" name="name" value="{{ item.name }}">
+            <button type="submit" class="button button-small button-danger">{{ m.icon('trash') }} {{ t('components.remove') }}</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="help">{{ t('components.none') }}</p>
+{% endif %}
+{% endblock %}

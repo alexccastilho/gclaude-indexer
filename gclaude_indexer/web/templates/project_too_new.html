@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ t('too_new.title') }} · {{ t('app.name') }}{% endblock %}
+{% block content %}
+<h1>{{ t('too_new.title') }}</h1>
+<div class="errors">
+  <p>{{ t('too_new.message', name=project.name, version=system_version) }}</p>
+</div>
+<p class="help">{{ t('too_new.what_to_do') }}</p>
+<p><a href="/projects" class="button">&larr; {{ t('new_project.back') }}</a></p>
+{% endblock %}

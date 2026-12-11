@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}{{ t('new_project.title') }} · {{ t('app.name') }}{% endblock %}
+{% block help_button %}{{ m.help_button(t) }}{% endblock %}
+{% block content %}
+<h1>{{ t('new_project.title') }}</h1>
+<p class="breadcrumb"><a href="/projects">{{ m.icon('back') }} {{ t('new_project.back') }}</a></p>
+
+{% if existing_project is defined and existing_project %}
+{# Not an error: this is the reopen gesture arriving at the create form,
+   which is the only route it ever had. Creating here would put a second
+   configuration into that project's own database and replace its saved
+   settings with this form's. #}
+<div class="errors">
+  {{ m.icon('warning') }}
+  <div>
+    <strong>{{ t('new_project.folder_in_use_title', name=existing_project.name) }}</strong>
+    <p>{{ t('new_project.folder_in_use_body',
+            files=existing_project.files, pages=existing_project.pages, items=existing_project.items) }}</p>
+    <p class="actions">
+      <a class="button button-primary"
+         href="/projects/open?folder={{ existing_project.output_folder | urlencode }}">
+        {{ t('new_project.folder_in_use_open') }}
+      </a>
+      <span class="help">{{ t('new_project.folder_in_use_or') }}</span>
+    </p>
+  </div>
+</div>
+{% endif %}
+
+{% if errors %}
+<div class="errors">
+  {{ m.icon('warning') }}
+  <div>
+    <strong>{{ t('new_project.errors_title') }}</strong>
+    <ul>
+      {% for error in errors %}<li>{{ t(error.key, **error.params) }}</li>{% endfor %}
+    </ul>
+  </div>
+</div>
+{% endif %}
+
+<form method="post" action="/projects/new" class="form">
+
+  <fieldset>
+    <legend>{{ t('new_project.section_identification') }}</legend>
+
+    <label for="name">{{ t('new_project.name') }} {{ m.tooltip(t, 'hint.name') }}</label>
+    <input type="text" id="name" name="name" value="{{ values.name }}" required>
+
+    <label for="subject">{{ t('new_project.subject') }} {{ m.tooltip(t, 'hint.subject') }}</label>
+    <textarea id="subject" name="subject" rows="2">{{ values.subject }}</textarea>
+  </fieldset>
+
+  <fieldset>
+    <legend>{{ t('new_project.section_folders') }}</legend>
+
+    <label for="source_folder">{{ t('new_project.source_folder') }} {{ m.tooltip(t, 'hint.source_folder') }}</label>
+    <div id="source_folder_group" class="folder-field">
+      <input type="text" id="source_folder" name="source_folder" value="{{ values.source_folder }}"
+             hx-post="/projects/suggest-output" hx-trigger="input changed delay:500ms"
+             hx-target="#output_folder_group" hx-swap="innerHTML"
+             hx-include="#source_folder, #output_touched" required>
+      <button type="button"
+              hx-post="/select-folder" hx-target="#source_folder_group" hx-swap="innerHTML"
+              hx-vals='{"field": "source_folder"}'
+              hx-include="#source_folder, #output_touched">{{ m.icon('folder') }} {{ t('new_project.browse') }}</button>
+    </div>
+
+    <label for="output_folder">{{ t('new_project.output_folder') }} {{ m.tooltip(t, 'hint.output_folder') }}</label>
+    <div id="output_folder_group" class="folder-field">
+      {% with value=values.output_folder, touched=values.output_touched | default('', true) %}{% include "_output_field.html" %}{% endwith %}
+    </div>
+    <p class="help">{{ t('new_project.help_output_folder') }}</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>{{ t('new_project.section_collection') }}</legend>
+
+    <label for="collection_type">{{ t('new_project.collection_type') }} {{ m.tooltip(t, 'hint.collection_type') }}</label>
+    <select id="collection_type" name="collection_type">
+      <option value="processo" {% if values.collection_type == "processo" %}selected{% endif %}>{{ t('new_project.collection_type_case_file') }}</option>
+      <option value="biblioteca" {% if values.collection_type == "biblioteca" %}selected{% endif %}>{{ t('new_project.collection_type_library') }}</option>
+    </select>
+
+    <label for="group_mode">{{ t('new_project.group_mode') }} {{ m.tooltip(t, 'hint.group_mode') }}</label>
+    <select id="group_mode" name="group_mode">
+      <option value="subfolder" {% if values.group_mode == "subfolder" %}selected{% endif %}>{{ t('new_project.group_by_subfolder') }}</option>
+      <option value="name_pattern" {% if values.group_mode == "name_pattern" %}selected{% endif %}>{{ t('new_project.group_by_name_pattern') }}</option>
+      <option value="all_together" {% if values.group_mode == "all_together" %}selected{% endif %}>{{ t('new_project.group_all_together') }}</option>
+    </select>
+
+    <label for="group_pattern">{{ t('new_project.group_pattern') }} {{ m.tooltip(t, 'hint.group_pattern') }}</label>
+    <input type="text" id="group_pattern" name="group_pattern" value="{{ values.group_pattern }}"
+           placeholder="{{ t('new_project.group_pattern_placeholder') }}">
+
+    <label>{{ t('new_project.extensions') }} {{ m.tooltip(t, 'hint.extensions') }}</label>
+    {% for family, items in families %}
+    <fieldset class="extension-family">
+      <legend>{{ t('new_project.family.' + family) }}</legend>
+      {% for item in items %}
+      <label class="checkbox-inline">
+        <input type="checkbox" name="extensions" value="{{ item.categoria }}"
+               {% if category_all in values.extensions or item.categoria in values.extensions %}checked{% endif %}>
+        <span class="category-name">{{ t('new_project.category.' + item.categoria) }}</span>
+        <span class="extension-category">{{ item.extensoes | join(' ') }}</span>
+      </label>
+      {% endfor %}
+    </fieldset>
+    {% endfor %}
+    <label class="checkbox-inline category-all">
+      <input type="checkbox" name="extensions" value="{{ category_all }}" data-all-category
+             {% if category_all in values.extensions %}checked{% endif %}>
+      <span class="category-name">{{ t('new_project.category.' + category_all) }}</span>
+    </label>
+    <p class="help">{{ t('new_project.extensions_help_all') }}</p>
+    {# Audio and video stay out of "all" and are opt-in: the box is separate
+       and takes no part in the "all" logic below (checking one does not
+       affect the other). #}
+    <label class="checkbox-inline category-media">
+      <input type="checkbox" name="extensions" value="midia" data-media-category
+             {% if 'midia' in values.extensions %}checked{% endif %}>
+      <span class="category-name">{{ t('new_project.category.midia') }}</span>
+      <span class="extension-category">{{ media_extensions | join(' ') }}</span>
+    </label>
+    <p class="help">{{ t('new_project.extensions_help_media') }}</p>
+    <script>
+    (function () {
+      // "all" is only a shortcut for "every specific category", so the form
+      // shows it that way: checking it checks them all, unchecking it clears
+      // them, and unchecking one specific box drops "all" (the boxes still
+      // checked become the explicit selection). Checking the last missing one
+      // re-checks "all". Without this the default ("all") renders every
+      // category unchecked, with "all" itself below the fold. The server still
+      // collapses "all" + specifics to ["all"] (normalize_categories), so the
+      // submitted values stay equivalent. Media is a separate opt-in: untouched.
+      var all = document.querySelector('input[data-all-category]');
+      if (!all) return;
+      var specific = [].slice.call(
+        document.querySelectorAll('input[name="extensions"]:not([data-all-category]):not([data-media-category])')
+      );
+      all.addEventListener('change', function () {
+        specific.forEach(function (c) { c.checked = all.checked; });
+      });
+      specific.forEach(function (c) {
+        c.addEventListener('change', function () {
+          all.checked = specific.every(function (x) { return x.checked; });
+        });
+      });
+    })();
+    </script>
+  </fieldset>
+
+  <fieldset>
+    <legend>{{ t('new_project.section_classification') }}</legend>
+
+    <label for="classification_engine">{{ t('new_project.classification_engine') }} {{ m.tooltip(t, 'hint.classification_engine') }}</label>
+    <select id="classification_engine" name="classification_engine">
+      {% for engine in engines %}
+      <option value="{{ engine }}" {% if values.classification_engine == engine %}selected{% endif %}>{{ t('engine.' + engine + '.name') }}</option>
+      {% endfor %}
+    </select>
+    <ul class="engine-descriptions">
+      {% for engine in engines %}
+      <li><strong>{{ t('engine.' + engine + '.name') }}</strong>: {{ t('engine.' + engine + '.description') }}</li>
+      {% endfor %}
+    </ul>
+    <p class="help">{{ t('new_project.help_engine') }}</p>
+
+    <label for="local_model">{{ t('new_project.local_model') }} {{ m.tooltip(t, 'hint.local_model') }}</label>
+    {# Two profiles first ("fastest" / "best quality"), then every other
+       installed model, for whoever wants to compare. #}
+    {% set chosen_model = values.local_model or default_local_model %}
+    {% set profile_models = local_model_profiles.values() | list %}
+    {% set others = local_models | reject('in', profile_models) | list %}
+    {% if chosen_model not in local_model_profiles and chosen_model not in others %}{% set others = [chosen_model] + others %}{% endif %}
+    <select id="local_model" name="local_model">
+      <optgroup label="{{ t('new_project.local_model_profiles') }}">
+        {% for profile, profile_model in local_model_profiles.items() %}
+        <option value="{{ profile }}" {% if chosen_model == profile %}selected{% endif %}>{{ t('new_project.local_model_profile_' + profile, model=profile_model) }}</option>
+        {% endfor %}
+      </optgroup>
+      {% if others %}
+      <optgroup label="{{ t('new_project.local_model_others') }}">
+        {% for model in others %}
+        <option value="{{ model }}" {% if chosen_model == model %}selected{% endif %}>{{ model }}</option>
+        {% endfor %}
+      </optgroup>
+      {% endif %}
+    </select>
+    <p class="help">{{ t('new_project.help_local_model') }}</p>
+    {% if not local_models %}
+    <p class="help notice-inline">{{ t('new_project.local_model_no_ollama', default=local_model_profiles.get(default_local_model, default_local_model)) }}</p>
+    {% endif %}
+
+    <label for="processing_mode">{{ t('new_project.processing_mode') }} {{ m.tooltip(t, 'hint.processing_mode') }}</label>
+    <select id="processing_mode" name="processing_mode">
+      <option value="automatic" {% if values.processing_mode == "automatic" %}selected{% endif %}>{{ t('new_project.processing_mode_automatic') }}</option>
+      <option value="gpu" {% if values.processing_mode == "gpu" %}selected{% endif %}>{{ t('new_project.processing_mode_gpu') }}</option>
+      <option value="cpu" {% if values.processing_mode == "cpu" %}selected{% endif %}>{{ t('new_project.processing_mode_cpu') }}</option>
+    </select>
+    <p class="help">{{ t('new_project.help_processing_mode') }}</p>
+
+    <label for="parallelism">{{ t('new_project.parallelism') }} {{ m.tooltip(t, 'hint.parallelism') }}</label>
+    <select id="parallelism" name="parallelism">
+      <option value="economy" {% if values.parallelism == "economy" %}selected{% endif %}>{{ t('new_project.parallelism_economical') }}</option>
+      <option value="automatic" {% if values.parallelism == "automatic" %}selected{% endif %}>{{ t('new_project.parallelism_automatic') }}</option>
+      <option value="maximum" {% if values.parallelism == "maximum" %}selected{% endif %}>{{ t('new_project.parallelism_maximum') }}</option>
+    </select>
+    <p class="help">{{ t('new_project.help_parallelism') }}</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>{{ t('new_project.section_instructions') }}</legend>
+
+    <label for="existing_instructions">{{ t('new_project.existing_instructions') }} {{ m.tooltip(t, 'hint.existing_instructions') }}</label>
+    <textarea id="existing_instructions" name="existing_instructions" rows="4"
+              placeholder="{{ t('new_project.existing_instructions_placeholder') }}">{{ values.existing_instructions }}</textarea>
+
+    <label for="role_instructions">{{ t('new_project.instructions_role') }} {{ m.tooltip(t, 'hint.instructions_role') }}</label>
+    <textarea id="role_instructions" name="role_instructions" rows="3"
+              placeholder="{{ t('new_project.instructions_role_placeholder') }}">{{ values.role_instructions }}</textarea>
+  </fieldset>
+
+  <button type="submit" class="button button-primary">{{ m.icon('check') }} {{ t('new_project.create') }}</button>
+</form>
+
+{% endblock %}
+{% block help_modal %}{{ m.help_modal(t, 'help.new_project.title', ['help.new_project.p1', 'help.new_project.p2', 'help.new_project.p3']) }}{% endblock %}

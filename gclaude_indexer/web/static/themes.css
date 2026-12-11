@@ -1,0 +1,382 @@
+/* GClaude Indexer: what the Glass and Apple themes have besides colors.
+
+   The colors (the --color-* tokens) are in style.css, with those of the
+   other themes. The rest lives here: the gradient background and the glass
+   surfaces (backdrop-filter), the system typography and the controls in
+   the iOS/macOS style. Loaded last on every screen, with selectors that
+   start with html[data-theme=...]: it ties in specificity with the
+   layouts (html[data-layout=...]) and wins by coming later, and it touches
+   no other theme.
+
+   Accessibility, on purpose:
+   - without backdrop-filter in the browser, or with "reduced
+     transparency" asked for by the system, the surfaces become opaque
+     (blocks at the end);
+   - with "more contrast" asked for, firm borders and solid surfaces;
+   - no new animation: all motion stays in motion.css, which already turns
+     everything off with prefers-reduced-motion;
+   - the contrast of the text pairs follows the WCAG formula.
+   Nothing is downloaded: no external fonts or images (the program runs
+   offline). */
+
+/* ==========================================================================
+   Glass
+   ========================================================================== */
+
+html[data-theme="glass"] {
+  --glass-blur: blur(18px) saturate(160%);
+  --glass-blur-strong: blur(26px) saturate(180%);
+  /* Specular highlight: a glow that comes down from the top of the surface. */
+  --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0) 46%);
+  /* A thin light border, the light catching the edge of the glass. */
+  --glass-rim: rgba(255, 255, 255, 0.72);
+  --glass-side: rgba(255, 255, 255, 0.4);
+  /* Opaque enough for the bar's weak text to stay readable when the log
+     (always dark) passes underneath it. */
+  --glass-top: rgba(244, 247, 252, 0.85);
+  --glass-field: rgba(255, 255, 255, 0.72);
+  /* Field outline: 3:1 against the surface (WCAG 1.4.11). */
+  --glass-control-border: rgba(15, 23, 42, 0.5);
+  /* Opaque background for when the glass cannot be glass. */
+  --glass-solid: #f8faff;
+  --glass-solid-alt: #edf1f8;
+  --glass-backdrop:
+    radial-gradient(60vmax 50vmax at 6% 0%, #d6e2fa, transparent 65%),
+    radial-gradient(55vmax 45vmax at 100% 16%, #e6dcf7, transparent 62%),
+    radial-gradient(60vmax 50vmax at 72% 100%, #d5efe7, transparent 65%),
+    linear-gradient(160deg, #f4f6fb, #eef2f9 50%, #f1eef9);
+}
+html[data-theme="glass_dark"] {
+  --glass-blur: blur(18px) saturate(150%);
+  --glass-blur-strong: blur(26px) saturate(170%);
+  --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0) 46%);
+  --glass-rim: rgba(255, 255, 255, 0.14);
+  --glass-side: rgba(10, 15, 30, 0.45);
+  --glass-top: rgba(10, 15, 30, 0.5);
+  --glass-field: rgba(255, 255, 255, 0.06);
+  --glass-control-border: rgba(238, 242, 251, 0.42);
+  --glass-solid: #161d31;
+  --glass-solid-alt: #1f2740;
+  --glass-backdrop:
+    radial-gradient(60vmax 50vmax at 6% 0%, #1b2550, transparent 65%),
+    radial-gradient(55vmax 45vmax at 100% 16%, #271a45, transparent 62%),
+    radial-gradient(60vmax 50vmax at 72% 100%, #12333a, transparent 65%),
+    linear-gradient(160deg, #0b1122, #0a0f1e 50%, #0d0b1f);
+}
+
+/* Background: a soft, fixed gradient, so the glass has something to
+   blur. Fixed, it does not repaint on scroll. */
+html:is([data-theme="glass"], [data-theme="glass_dark"], [data-theme="aqua"]) body {
+  background-color: var(--color-bg);
+  background-image: var(--glass-backdrop);
+  background-attachment: fixed;
+}
+
+/* Glass surfaces. */
+html:is([data-theme="glass"], [data-theme="glass_dark"], [data-theme="aqua"]) :is(
+  .card, .table, .install-diagnostics, .resource-box, .progress-box,
+  .quality-box, .comparison-box, .cleanup-box, .artifact, .claude-package,
+  .manual-toc, .wait-card, dialog.modal, .ws-palette
+) {
+  background: var(--glass-sheen), var(--color-surface);
+  border: 1px solid var(--glass-rim);
+  box-shadow: var(--shadow-card);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+html:is([data-theme="glass"], [data-theme="glass_dark"], [data-theme="aqua"]) :is(.wait-card, dialog.modal, .ws-palette) {
+  /* They float over a veil (dark in the palette and in the help), not
+     over the gradient: almost opaque, so the weak text does not sink into
+     the veil. */
+  background: var(--glass-sheen), color-mix(in srgb, var(--glass-solid) 92%, transparent);
+  box-shadow: var(--shadow-floating);
+  -webkit-backdrop-filter: var(--glass-blur-strong);
+  backdrop-filter: var(--glass-blur-strong);
+}
+/* The table is already glass: the cells add no other light layer on top. */
+html:is([data-theme="glass"], [data-theme="glass_dark"], [data-theme="aqua"]) .table th { background: var(--color-surface-alt); }
+
+/* Bars: header, side bar and top bar, with the content passing
+   underneath. */
+html:is([data-theme="glass"], [data-theme="glass_dark"], [data-theme="aqua"]) .header {
+  border-bottom: 1px solid var(--glass-rim);
+  box-shadow: 0 8px 30px -18px rgba(15, 23, 42, 0.35);
+  -webkit-backdrop-filter: var(--glass-blur-strong);
+  backdrop-filter: var(--glass-blur-strong);
+}
+html[data-theme="aqua"][data-layout="workspace"] .ws-side,
+html[data-theme="glass"][data-layout="workspace"] .ws-side,
+html[data-theme="glass_dark"][data-layout="workspace"] .ws-side {
+  background: var(--glass-side);
+  border-right-color: var(--glass-rim);
+  -webkit-backdrop-filter: var(--glass-blur-strong);
+  backdrop-filter: var(--glass-blur-strong);
+}
+html[data-theme="aqua"][data-layout="workspace"] .ws-top,
+html[data-theme="glass"][data-layout="workspace"] .ws-top,
+html[data-theme="glass_dark"][data-layout="workspace"] .ws-top {
+  background: var(--glass-top);
+  border-bottom-color: var(--glass-rim);
+  -webkit-backdrop-filter: var(--glass-blur-strong);
+  backdrop-filter: var(--glass-blur-strong);
+}
+html[data-theme="aqua"][data-layout="workspace"] .ws-tabs,
+html[data-theme="glass"][data-layout="workspace"] .ws-tabs,
+html[data-theme="glass_dark"][data-layout="workspace"] .ws-tabs { border-bottom-color: var(--glass-rim); }
+
+/* Controls: translucent buttons with the same glow; fields with an
+   outline that can be seen. :where() keeps the specificity low, so the
+   buttons with a style of their own (layouts, top bar) keep the last
+   word. */
+html:is([data-theme="glass"], [data-theme="glass_dark"], [data-theme="aqua"]) :where(.button, button, input[type="submit"]):where(:not(.button-primary, .button-danger, .modal-close, .notice-close)) {
+  background: var(--glass-sheen), var(--color-surface);
+  border-color: var(--glass-rim);
+  box-shadow: inset 0 1px 0 var(--glass-rim), 0 4px 14px -8px rgba(15, 23, 42, 0.3);
+}
+html:is([data-theme="glass"], [data-theme="glass_dark"], [data-theme="aqua"]) :where(.button, button, input[type="submit"]):where(:not(.button-primary, .button-danger, .modal-close, .notice-close)):hover {
+  background: var(--glass-sheen), var(--color-button-hover);
+  border-color: var(--color-accent);
+}
+html:is([data-theme="glass"], [data-theme="glass_dark"], [data-theme="aqua"]) :is(input[type="text"], input[type="number"], input[type="search"], input[type="password"], textarea, .content select, .ws-prefs-body select) {
+  background: var(--glass-field);
+  border-color: var(--glass-control-border);
+}
+html:is([data-theme="glass"], [data-theme="glass_dark"], [data-theme="aqua"]) :is(input[type="text"], input[type="number"], input[type="search"], input[type="password"], textarea, .content select):focus {
+  border-color: var(--color-accent);
+}
+
+/* Light header (only in light Glass): the header's texts and controls
+   are written for a dark background (translucent white), so here they
+   follow the theme's text color. */
+html[data-theme="aqua"] .nav-link,
+html[data-theme="glass"] .nav-link,
+html[data-theme="apple"] .nav-link { color: color-mix(in srgb, var(--color-header-text) 84%, transparent); }
+html[data-theme="aqua"] .nav-link:hover,
+html[data-theme="glass"] .nav-link:hover,
+html[data-theme="apple"] .nav-link:hover { color: var(--color-header-text); background: color-mix(in srgb, var(--color-header-text) 7%, transparent); }
+html[data-theme="aqua"] .nav-link[aria-current="page"],
+html[data-theme="glass"] .nav-link[aria-current="page"],
+html[data-theme="apple"] .nav-link[aria-current="page"] { color: var(--color-header-text); background: color-mix(in srgb, var(--color-header-text) 9%, transparent); }
+html[data-theme="aqua"] :is(.header-button, .preference-form select),
+html[data-theme="glass"] :is(.header-button, .preference-form select),
+html[data-theme="apple"] :is(.header-button, .preference-form select) {
+  background: color-mix(in srgb, var(--color-header-text) 4%, transparent);
+  border-color: color-mix(in srgb, var(--color-header-text) 45%, transparent);
+  color: var(--color-header-text);
+}
+html[data-theme="aqua"] :is(.header-button, .preference-form select):hover,
+html[data-theme="glass"] :is(.header-button, .preference-form select):hover,
+html[data-theme="apple"] :is(.header-button, .preference-form select):hover { background: color-mix(in srgb, var(--color-header-text) 9%, transparent); }
+
+/* ==========================================================================
+   Aqua: the glass base above, with the GNOME look
+   ========================================================================== */
+
+html[data-theme="aqua"] {
+  --glass-blur: blur(20px) saturate(170%);
+  --glass-blur-strong: blur(30px) saturate(180%);
+  --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 40%);
+  --glass-rim: rgba(255, 255, 255, 0.78);
+  --glass-side: rgba(240, 249, 250, 0.5);
+  --glass-top: rgba(246, 252, 252, 0.86);
+  --glass-field: rgba(255, 255, 255, 0.8);
+  --glass-control-border: rgba(30, 43, 51, 0.48);
+  --glass-solid: #f6fbfc;
+  --glass-solid-alt: #e8f2f4;
+  --glass-backdrop:
+    radial-gradient(60vmax 50vmax at 0% 0%, #bfe6ee, transparent 62%),
+    radial-gradient(55vmax 45vmax at 100% 10%, #cfe3fa, transparent 60%),
+    radial-gradient(70vmax 55vmax at 60% 100%, #c6efe2, transparent 64%),
+    linear-gradient(165deg, #eef8fa, #e6f3f6 50%, #ecf3fb);
+  /* Cantarell is the GNOME font; without it, the system font is used. */
+  --font-text: "Cantarell", "Inter", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Cantarell", "Inter", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --radius: 12px;
+  --radius-small: 8px;
+  accent-color: var(--color-accent);
+}
+html[data-theme="aqua"] body { font-family: var(--font-text); font-feature-settings: normal; }
+/* "Pill" buttons and a thin header, like the Adwaita title bar. */
+html[data-theme="aqua"] :is(.button, button, input[type="submit"]) { border-radius: 9px; font-weight: 600; }
+html[data-theme="aqua"] .button-primary { box-shadow: 0 1px 2px rgba(8, 86, 106, 0.3); }
+html[data-theme="aqua"] :is(.card, .table, .ws-palette, dialog.modal) { border-radius: var(--radius); }
+
+/* ==========================================================================
+   Apple
+   ========================================================================== */
+
+html:is([data-theme="apple"], [data-theme="apple_dark"]) {
+  /* System font: SF on the Mac, Segoe UI Variable/Segoe UI on Windows.
+     No embedded font. */
+  --font-text: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --radius: 14px;
+  --radius-small: 10px;
+  /* Field outline: 3:1 against the surface (WCAG 1.4.11). */
+  --apple-control-border: #8e8e93;
+  --apple-material: blur(20px) saturate(180%);
+  accent-color: var(--color-accent);
+}
+html[data-theme="apple_dark"] { --apple-control-border: #7c7c80; }
+
+/* ==========================================================================
+   Common to the four
+   ========================================================================== */
+
+/* The package budget (Result screen) uses these three names with a
+   fallback to fixed light colors; without them, a dark theme would show
+   light text on a cream box. Here they point to the theme's warning and
+   error colors. */
+html:is([data-theme="glass"], [data-theme="glass_dark"], [data-theme="aqua"], [data-theme="apple"], [data-theme="apple_dark"]) {
+  --color-warning-weak: var(--color-warning-bg);
+  --color-danger-weak: var(--color-error-bg);
+  --color-danger: var(--color-error);
+}
+/* The title of the side bar sections is weak text with extra opacity:
+   below 4.5:1 in these themes, so here it goes without it. */
+html:is([data-theme="glass"], [data-theme="glass_dark"], [data-theme="aqua"], [data-theme="apple"], [data-theme="apple_dark"])[data-layout="workspace"] .ws-sec { opacity: 1; }
+
+html:is([data-theme="apple"], [data-theme="apple_dark"]) body {
+  font-family: var(--font-text);
+  /* The stylistic variants of Inter (Workspace layout) do not exist in
+     the system font. */
+  font-feature-settings: normal;
+  background: var(--color-bg);
+  background-image: none;
+}
+/* Tracking by size: large headings tight, body neutral. */
+html:is([data-theme="apple"], [data-theme="apple_dark"]) h1 { font-weight: 700; letter-spacing: -0.024em; line-height: 1.15; }
+html:is([data-theme="apple"], [data-theme="apple_dark"]) h2 { font-weight: 600; letter-spacing: -0.012em; }
+
+/* Translucent material in the header and in the top bar. */
+html:is([data-theme="apple"], [data-theme="apple_dark"]) .header {
+  background: var(--color-header-bg);
+  border-bottom: 1px solid var(--color-border);
+  box-shadow: none;
+  -webkit-backdrop-filter: var(--apple-material);
+  backdrop-filter: var(--apple-material);
+}
+html[data-theme="apple"][data-layout="workspace"] .ws-top,
+html[data-theme="apple_dark"][data-layout="workspace"] .ws-top {
+  /* Opaque enough for the path at the top to stay readable when the log
+     (always dark) passes underneath. */
+  background: color-mix(in srgb, var(--color-bg) 88%, transparent);
+  -webkit-backdrop-filter: var(--apple-material);
+  backdrop-filter: var(--apple-material);
+}
+html[data-theme="apple"][data-layout="workspace"] .ws-crumbs a { color: #545458; }
+/* Side bar selection as in macOS: a rounded fill, without the side
+   stroke. */
+html[data-theme="apple"][data-layout="workspace"] .ws-item[aria-current="page"],
+html[data-theme="apple_dark"][data-layout="workspace"] .ws-item[aria-current="page"] {
+  background: color-mix(in srgb, var(--color-text) 9%, transparent);
+  box-shadow: none;
+}
+
+/* Grouped lists: white borderless blocks over the system gray, thin
+   separators between the rows, large corners. */
+html:is([data-theme="apple"], [data-theme="apple_dark"]) :is(
+  .card, .table, .install-diagnostics, .resource-box, .progress-box,
+  .quality-box, .comparison-box, .cleanup-box, .artifact, .claude-package, .manual-toc
+) {
+  border-color: transparent;
+  box-shadow: var(--shadow-card);
+}
+html:is([data-theme="apple"], [data-theme="apple_dark"]) :is(.table, .install-diagnostics) th {
+  background: var(--color-surface);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+html:is([data-theme="apple"], [data-theme="apple_dark"]) .ws-palette,
+html:is([data-theme="apple"], [data-theme="apple_dark"]) dialog.modal { border-radius: 16px; }
+
+/* Capsule buttons, as in iOS; rounded fields with a visible outline and
+   the macOS focus ring. */
+html:is([data-theme="apple"], [data-theme="apple_dark"]) :where(.button, button, input[type="submit"]) {
+  border-radius: 980px;
+  font-weight: 500;
+}
+html:is([data-theme="apple"], [data-theme="apple_dark"]) :where(.button-primary) { font-weight: 600; }
+html:is([data-theme="apple"], [data-theme="apple_dark"]) :is(input[type="text"], input[type="number"], input[type="search"], input[type="password"], textarea, .content select) {
+  border-color: var(--apple-control-border);
+  border-radius: var(--radius-small);
+}
+html:is([data-theme="apple"], [data-theme="apple_dark"]) :is(input[type="text"], input[type="number"], input[type="search"], input[type="password"], textarea, .content select):focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 30%, transparent);
+}
+html:is([data-theme="apple"], [data-theme="apple_dark"]) .badge { font-weight: 600; letter-spacing: 0.01em; }
+
+/* Continuous corners (superellipse), where the browser can draw them. */
+@supports (corner-shape: squircle) {
+  html:is([data-theme="apple"], [data-theme="apple_dark"]) :is(
+    .card, .table, .install-diagnostics, .resource-box, .progress-box,
+    .quality-box, .comparison-box, .cleanup-box, .artifact, .claude-package,
+    .manual-toc, dialog.modal, .ws-palette
+  ) {
+    corner-shape: squircle;
+    border-radius: 22px;
+  }
+}
+
+/* ==========================================================================
+   When the glass cannot be glass
+   ========================================================================== */
+
+/* Browser without backdrop-filter: opaque surfaces, otherwise the text
+   would sit on the gradient with no blur at all. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html:is([data-theme="glass"], [data-theme="glass_dark"], [data-theme="aqua"]) {
+    --color-surface: var(--glass-solid);
+    --color-surface-alt: var(--glass-solid-alt);
+    --color-header-bg: var(--glass-solid);
+    --color-header-bg-alt: var(--glass-solid);
+    --glass-side: var(--glass-solid-alt);
+    --glass-top: var(--glass-solid);
+  }
+  html[data-theme="apple"] { --color-header-bg: #f6f6f8; }
+  html[data-theme="apple_dark"] { --color-header-bg: #1d1d1f; }
+  html[data-theme="apple"][data-layout="workspace"] .ws-top,
+  html[data-theme="apple_dark"][data-layout="workspace"] .ws-top { background: var(--color-bg); }
+}
+
+/* Reduced transparency asked for by the system: the same opaque
+   background with no blur, with the Glass gradient replaced by the flat
+   color. */
+@media (prefers-reduced-transparency: reduce) {
+  html:is([data-theme="glass"], [data-theme="glass_dark"], [data-theme="aqua"]) {
+    --color-surface: var(--glass-solid);
+    --color-surface-alt: var(--glass-solid-alt);
+    --color-header-bg: var(--glass-solid);
+    --color-header-bg-alt: var(--glass-solid);
+    --glass-side: var(--glass-solid-alt);
+    --glass-top: var(--glass-solid);
+    --glass-field: var(--glass-solid);
+    --glass-sheen: none;
+  }
+  html:is([data-theme="glass"], [data-theme="glass_dark"], [data-theme="aqua"]) body { background-image: none; }
+  html[data-theme="apple"] { --color-header-bg: #f6f6f8; }
+  html[data-theme="apple_dark"] { --color-header-bg: #1d1d1f; }
+  html[data-theme="apple"][data-layout="workspace"] .ws-top,
+  html[data-theme="apple_dark"][data-layout="workspace"] .ws-top { background: var(--color-bg); }
+  html:is([data-theme="glass"], [data-theme="glass_dark"], [data-theme="aqua"], [data-theme="apple"], [data-theme="apple_dark"]) * {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+/* More contrast asked for by the system: solid surfaces and firm borders. */
+@media (prefers-contrast: more) {
+  html:is([data-theme="glass"], [data-theme="glass_dark"], [data-theme="aqua"]) {
+    --color-surface: var(--glass-solid);
+    --color-surface-alt: var(--glass-solid-alt);
+    --glass-rim: color-mix(in srgb, var(--color-text) 55%, transparent);
+    --glass-sheen: none;
+  }
+  html:is([data-theme="apple"], [data-theme="apple_dark"]) :is(
+    .card, .table, .install-diagnostics, .resource-box, .progress-box,
+    .quality-box, .comparison-box, .cleanup-box, .artifact, .claude-package, .manual-toc
+  ) {
+    border-color: var(--apple-control-border);
+  }
+}

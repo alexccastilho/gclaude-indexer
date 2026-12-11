@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}{{ t('locate.title') }} · {{ t('app.name') }}{% endblock %}
+{% block content %}
+<h1>{{ t('locate.title') }}</h1>
+<p class="breadcrumb"><a href="/projects">{{ m.icon('back') }} {{ t('new_project.back') }}</a></p>
+
+{# The project is in the list and its folder is not at the recorded path.
+   Nothing was lost: the folder is somewhere else (Drive changed its drive
+   letter, started being mirrored, someone moved it) or has not arrived
+   yet. #}
+<p class="help">{{ t('locate.intro', name=project.name) }}</p>
+<p><code>{{ project.output_folder }}</code></p>
+<p class="help">{{ t('locate.what_to_do') }}</p>
+
+{% if error %}
+<div class="errors">
+  {{ m.icon('warning') }}
+  <div><strong>{{ t(error) }}</strong></div>
+</div>
+{% endif %}
+
+{% if found_name %}
+<div class="errors">
+  {{ m.icon('warning') }}
+  <div><strong>{{ t('locate.confirm_other_name', found=found_name, name=project.name) }}</strong></div>
+</div>
+{% endif %}
+
+<form method="post" action="/projects/{{ project.id }}/locate" class="form">
+  {# The confirmation holds only for the folder that was shown: another folder asks again. #}
+  {% if found_name %}<input type="hidden" name="confirm_folder" value="{{ value }}">{% endif %}
+  <label for="located_output_folder">{{ t('locate.folder_label') }}</label>
+  <div id="located_output_folder_group" class="field-with-button">
+    <input type="text" id="located_output_folder" name="located_output_folder" value="{{ value }}" required>
+    <button type="button"
+            hx-post="/select-folder" hx-target="#located_output_folder_group" hx-swap="innerHTML"
+            hx-vals='{"field": "located_output_folder"}'
+            hx-include="#located_output_folder">{{ t('new_project.browse') }}</button>
+  </div>
+  <button type="submit" class="button-primary">{{ t('locate.submit') }}</button>
+</form>
+<p class="help">{{ t('locate.wait_note') }}</p>
+{% endblock %}

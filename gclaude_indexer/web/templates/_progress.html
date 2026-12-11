@@ -1,0 +1,56 @@
+{% import "_macros.html" as m %}
+{% if progress.status == "none" %}
+<p class="help">{{ t('run.no_task') }}</p>
+{% else %}
+<div class="progress-box">
+  {% if progress.status == "counting" %}
+  <div class="progress-header">
+    <strong>{{ t('step.' + progress.step + '.title') }}</strong>
+    <span>{{ t('run.counting', count=progress.contados) }}</span>
+  </div>
+  {# No total yet, so no percentage: a bar that keeps moving, and the count
+     above that grows on every poll. #}
+  <div class="progress-bar" role="progressbar" aria-busy="true" aria-valuetext="{{ t('run.counting', count=progress.contados) }}">
+    <div class="progress-bar-fill progress-bar-counting"></div>
+  </div>
+  {% else %}
+  <div class="progress-header">
+    <strong>{{ t('step.' + progress.step + '.title') }}{% if progress.phase is defined and progress.phase == 'fulltext' %} · {{ t('run.phase_fulltext') }}{% endif %}</strong>
+    <span>{{ progress.concluidos }} / {{ progress.total }} ({{ progress.percentual }}%){% if progress.ignorados is defined and progress.ignorados %} · {{ t('run.ignored', count=progress.ignorados) }}{% endif %}</span>
+  </div>
+  <div class="progress-bar" role="progressbar" aria-valuenow="{{ progress.percentual }}" aria-valuemin="0" aria-valuemax="100">
+    <div class="progress-bar-fill progress-bar-{{ progress.status }}" style="width: {{ progress.percentual }}%"></div>
+  </div>
+  {% endif %}
+  <p class="help">
+    {% if progress.stop_requested %}
+      {# Between the click and the step's next check (the classification
+         only looks between windows) the box says so, instead of looking
+         as if the click was lost. #}
+      {{ t('run.stopping') }} ·
+    {% endif %}
+    {% if progress.status == "counting" %}
+      {{ t('run.counting_help') }} {{ t('run.elapsed') }}: {{ progress.tempo_decorrido }}
+    {% elif progress.status == "running" %}
+      {{ t('run.elapsed') }}: {{ progress.tempo_decorrido }}{% if progress.eta_segundos %} · {{ t('run.estimated_remaining') }}: {{ progress.eta_formatado }}{% endif %}
+    {% elif progress.status == "done" %}
+      {{ t('run.completed_in') }} {{ progress.tempo_decorrido }}
+    {% elif progress.status == "stopped" %}
+      {{ t('run.paused') }}
+    {% elif progress.status == "error" %}
+      {{ t('run.error') }}: {{ progress.error }}
+    {% endif %}
+  </p>
+  {% if progress.status in ("running", "counting") and not progress.stop_requested %}
+  <button hx-post="/projects/{{ project.id }}/pause" hx-target="#progress" hx-swap="innerHTML" class="pause-button">
+    {{ m.icon('pause') }} {{ t('run.pause') }}
+  </button>
+  {% elif progress.status in ("stopped", "done") and progress.has_pending %}
+  {# "Continue" where "Pause" was. `/resume` starts the chain at the first
+     pending step (the paused one), not at the scan. #}
+  <button hx-post="/projects/{{ project.id }}/resume" hx-target="#steps" hx-swap="innerHTML" class="button-primary">
+    {{ m.icon('play-all') }} {{ t('run.resume') }}
+  </button>
+  {% endif %}
+</div>
+{% endif %}

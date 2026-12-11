@@ -1,0 +1,14 @@
+{% import "_macros.html" as m %}
+{# The content of the output field's group. It is also returned by swap
+   (the answer of /select-folder for the source, and
+   /projects/suggest-output), which is why `output_touched` lives in here:
+   it is redrawn together with the field. Not empty = the person changed
+   the output, and no suggestion overwrites it. No `required`: a blank
+   output means "use the suggestion" (the server computes it). #}
+<input type="text" id="output_folder" name="output_folder" value="{{ value }}"
+       oninput="document.getElementById('output_touched').value = '1'">
+<input type="hidden" id="output_touched" name="output_touched" value="{{ touched }}">
+<button type="button"
+        hx-post="/select-folder" hx-target="#output_folder_group" hx-swap="innerHTML"
+        hx-vals='{"field": "output_folder"}'
+        hx-include="#output_folder">{{ m.icon('folder') }} {{ t('new_project.browse') }}</button>

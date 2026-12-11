@@ -1,0 +1,15 @@
+{% import "_macros.html" as m %}
+{# Warning that the output folder is inside the source folder, on every
+   opening of the Execution screen until the move (the user postponed it
+   on the interruption screen). The button leads to the confirmation
+   screen (the move only happens when confirmed); nothing is moved from
+   here. #}
+<div id="relocation-banner" class="relocation-warning" role="status">
+  {{ m.icon('warning') }}
+  <div>
+    <p>{{ t('relocation.banner', destination=relocation_banner.destination) }}</p>
+    <div class="actions">
+      <a href="/projects/{{ project.id }}/relocate" class="button button-primary">{{ t('relocation.banner_review') }}</a>
+    </div>
+  </div>
+</div>

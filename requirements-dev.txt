@@ -1,0 +1,8 @@
+# Development only: the code checkers. The installed
+# application never reads this file (see `install.ps1` and `launcher.py`,
+# which install `requirements.txt` alone).
+-r requirements.txt
+
+# Settings in `pyproject.toml`.
+ruff==0.17.6
+mypy==2.4.1

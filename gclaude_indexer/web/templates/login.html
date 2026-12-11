@@ -1,0 +1,30 @@
+{% extends "auth_base.html" %}
+{% block title %}{{ t('login.title') }} · {{ t('app.name') }}{% endblock %}
+{% block content %}
+<h1>{{ t('login.title') }}</h1>
+{% if error %}
+<div class="errors" role="alert">{{ m.icon('warning') }} <p>{{ error }}</p></div>
+{% endif %}
+{% if unreadable %}
+<div class="errors" role="alert">{{ m.icon('warning') }} <p>{{ t('login.unreadable') }}</p></div>
+{% endif %}
+{% if several %}
+<p class="notice">{{ t('login.several') }}</p>
+{% endif %}
+<form method="post" action="/login">
+  <input type="hidden" name="next" value="{{ next }}">
+  <div class="field">
+    <label for="name">{{ t('login.name') }}</label>
+    <input type="text" id="name" name="name" value="{{ name }}" autocomplete="username" maxlength="64" required autofocus>
+  </div>
+  <div class="field">
+    <label for="password">{{ t('login.password') }}</label>
+    <input type="password" id="password" name="password" autocomplete="current-password" required>
+  </div>
+  <button type="submit" class="button button-primary">{{ t('login.submit') }}</button>
+</form>
+<details class="auth-forgot">
+  <summary>{{ t('login.forgot.title') }}</summary>
+  <p class="help">{{ t('login.forgot.body') }}</p>
+</details>
+{% endblock %}
