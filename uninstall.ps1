@@ -184,6 +184,16 @@ function Confirm-Step {
     return $answer -match '^[SsYy]'
 }
 
+function Test-SamePathEntry {
+    <#
+    .SYNOPSIS
+        Whether a PATH entry is this folder. Windows accepts an entry in
+        double quotes, with spaces around or a trailing backslash.
+    #>
+    param([string]$Entry, [Parameter(Mandatory)][string]$Folder)
+    return $Entry.Trim().Trim('"').TrimEnd('\') -eq $Folder.TrimEnd('\')
+}
+
 function Remove-PathEntry {
     <#
     .SYNOPSIS
@@ -208,7 +218,7 @@ function Remove-PathEntry {
             $kind = [Microsoft.Win32.RegistryValueKind]::ExpandString
             try { $kind = $key.GetValueKind("Path") } catch { }
             $entries = @($stored -split ';' | Where-Object { $_ })
-            $kept = @($entries | Where-Object { $_.TrimEnd('\') -ne $Folder.TrimEnd('\') })
+            $kept = @($entries | Where-Object { -not (Test-SamePathEntry -Entry $_ -Folder $Folder) })
             if ($kept.Count -eq $entries.Count) { return $false }
             $key.SetValue("Path", ($kept -join ';'), $kind)
             return $true
@@ -272,6 +282,39 @@ function Get-RecordedModels {
         Where-Object { $_ -match '^[A-Za-z0-9][A-Za-z0-9._/-]{0,127}(:[A-Za-z0-9][A-Za-z0-9._-]{0,63})?$' } |
         Select-Object -Unique)
     return $names
+}
+
+function Get-RecordedOllamaSettings {
+    <#
+    .SYNOPSIS
+        The value the installer noted for each Ollama variable it set. Empty
+        for an installation from before the note existed.
+    #>
+    param([Parameter(Mandatory)][string]$RecordPath)
+    $recorded = @{}
+    if (-not (Test-Path -LiteralPath $RecordPath)) { return $recorded }
+    try {
+        foreach ($line in @(Get-Content -LiteralPath $RecordPath -ErrorAction Stop)) {
+            if ("$line".Trim() -match '^([A-Z][A-Z0-9_]*)=(.*)$') { $recorded[$Matches[1]] = $Matches[2] }
+        }
+    } catch { return @{} }
+    return $recorded
+}
+
+function Test-InstallerValue {
+    <#
+    .SYNOPSIS
+        Whether a variable still holds what the installer wrote.
+    .DESCRIPTION
+        With a note, only the noted value counts: the installer writes "1" or
+        "0" depending on the card, and a person who went from one to the
+        other chose it. With no note at all, any value some version of the
+        installer could have written.
+    #>
+    param([Parameter(Mandatory)][string]$Name, [string]$Value, [string[]]$Defaults, [hashtable]$Recorded)
+    if (-not $Value) { return $false }
+    if ($Recorded.Count -gt 0) { return ($Recorded.ContainsKey($Name) -and $Recorded[$Name] -eq $Value) }
+    return ($Defaults -contains $Value)
 }
 
 function Remove-RecordedModels {
@@ -742,10 +785,13 @@ $OllamaSettings = [ordered]@{
     "OLLAMA_KEEP_ALIVE"        = "30m"
     "LLAMA_ARG_CACHE_RAM"      = "0"
 }
+$OllamaSettingsRecord = Join-Path $LocalFolder "ollama_settings.txt"
+$RecordedSettings = Get-RecordedOllamaSettings -RecordPath $OllamaSettingsRecord
 $OwnedVariables = @($OllamaSettings.Keys | Where-Object {
-    $value = [Environment]::GetEnvironmentVariable($_, "User")
-    $value -and (@($OllamaSettings[$_]) -contains $value)
+    Test-InstallerValue -Name $_ -Value ([Environment]::GetEnvironmentVariable($_, "User")) `
+        -Defaults @($OllamaSettings[$_]) -Recorded $RecordedSettings
 })
+$SettingsKept = $false
 if ($OwnedVariables.Count -gt 0) {
     if (Confirm-Step -Title "Ollama environment variables set by the installer" `
             -Detail ($OwnedVariables -join ", ")) {
@@ -759,7 +805,10 @@ if ($OwnedVariables.Count -gt 0) {
             }
         }
         Publish-EnvironmentChange
-    } else { $Kept.Add("Ollama environment variables") }
+    } else { $SettingsKept = $true; $Kept.Add("Ollama environment variables") }
+}
+if (-not $WhatIfOnly -and -not $SettingsKept) {
+    Remove-Item -LiteralPath $OllamaSettingsRecord -Force -ErrorAction SilentlyContinue
 }
 
 # --- 2. Shared dependencies -------------------------------------------------

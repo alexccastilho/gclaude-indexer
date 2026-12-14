@@ -780,7 +780,9 @@ def _undo(journal: dict) -> None:
     Only items noted as started (`started`) are considered: what is at the
     target of an item that never started is not ours (a collision) and
     stays. Never overwrites: if both sides exist in a `move`, nothing is
-    touched."""
+    touched, and the project's log says which items those are (the journal
+    cannot stay to say it: with one pending, the project does not open)."""
+    both_sides: list[str] = []
     old, new = Path(journal["old"]), Path(journal["new"])
     if journal["mode"] == "rename" and journal["same_volume"]:
         if new.exists() and not old.exists():
@@ -796,6 +798,8 @@ def _undo(journal: dict) -> None:
         if op["action"] == "move":
             if not source.exists():
                 os.rename(target, source)
+            else:
+                both_sides.append(op["name"])
         elif not op.get("created"):
             # A copy noted as started, but the target was not created by us:
             # what is there is someone else's and stays.
@@ -807,6 +811,10 @@ def _undo(journal: dict) -> None:
     if journal.get("created_new") or journal["mode"] == "rename":
         _remove_if_empty(new)
     _drop_journal(journal)
+    if both_sides:
+        _record(old, "warning", "log.relocation.both_sides", {
+            "old": str(old), "new": str(new), "items": ", ".join(sorted(both_sides)),
+        })
 
 
 def _all_moved(journal: dict) -> bool:
@@ -1002,7 +1010,12 @@ def _tell_drive_catalog(old: Path, new: Path) -> None:
 
 
 def _record_done(new: Path, old: Path) -> None:
-    db_path = new / paths.PROJECT_DB_NAME
+    _record(new, "info", "log.relocation.done", {"old": str(old), "new": str(new)})
+
+
+def _record(folder: Path, level: str, key: str, params: dict) -> None:
+    """One line in the log of the project in `folder`; never raises."""
+    db_path = folder / paths.PROJECT_DB_NAME
     if not db_path.is_file():
         return
     try:
@@ -1010,7 +1023,7 @@ def _record_done(new: Path, old: Path) -> None:
     except sqlite3.Error:
         return
     try:
-        record_event(conn, "relocation", "info", "log.relocation.done", {"old": str(old), "new": str(new)})
+        record_event(conn, "relocation", level, key, params)
     except sqlite3.Error:
         pass
     finally:

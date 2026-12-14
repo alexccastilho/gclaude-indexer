@@ -495,7 +495,9 @@ def choose_model(
         )
         return choice
 
-    required_space = model_size_mb * 2
+    # A model already on this computer has nothing left to download.
+    downloaded = real_size_mb is not None or ollama_models.model_downloaded_on_disk(model)
+    required_space = 0 if downloaded else model_size_mb * 2
     if diagnostic.free_space_mb < required_space:
         reason = (
             f"Memória suficiente para '{model}', mas faltou espaço em disco: são "

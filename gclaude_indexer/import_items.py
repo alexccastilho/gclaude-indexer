@@ -291,6 +291,15 @@ def import_and_consolidate(
     jsonl_path = raw_items.path_in(config.output_folder)
     result = ImportResult()
 
+    # What an update could not clean (`raw_items.remember_failed_prune`),
+    # before anything reads the file.
+    try:
+        raw_items.finish_failed_prunes(jsonl_path)
+    except (OSError, ValueError) as error:
+        record_event(
+            conn, "import", "warning", "log.update.raw_items_prune_failed", {"error": str(error)}, language=language,
+        )
+
     # A `done` window with no line lost its items (a Drive sync that did
     # not bring the whole file): back to the queue, so the Result screen
     # lists it as pending and offers to classify it, instead of a silent gap.

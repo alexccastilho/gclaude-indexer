@@ -158,6 +158,11 @@ _NORM_CITATION = re.compile(
 )
 
 
+def _undotted(value: str) -> str:
+    """The value as `_PLACEHOLDERS_UNDOTTED` spells it: "N. A." is "n.a"."""
+    return re.sub(r"\.\s+", ".", value.strip().lower()).strip(".")
+
+
 def clean_placeholders(items: list[dict]) -> int:
     """Empties the text fields that only hold a placeholder ("null", "N/A",
     "-"). In place; returns how many fields were emptied."""
@@ -165,7 +170,7 @@ def clean_placeholders(items: list[dict]) -> int:
     for item in items:
         for field_name in _TEXT_FIELDS:
             value = item.get(field_name)
-            if isinstance(value, str) and value.strip().lower().strip(".") in _PLACEHOLDERS_UNDOTTED:
+            if isinstance(value, str) and _undotted(value) in _PLACEHOLDERS_UNDOTTED:
                 item[field_name] = None
                 cleaned += 1
             elif isinstance(value, str) and not value.strip():

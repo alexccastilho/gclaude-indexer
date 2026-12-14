@@ -17,6 +17,7 @@ gigabytes.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import shutil
@@ -25,7 +26,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import IO
 
-from .paths import RAW_ITEMS_FILE_NAME
+from .paths import RAW_ITEMS_FILE_NAME, RAW_ITEMS_PENDING_FILE_NAME, write_text_atomic
 
 FILE_NAME = RAW_ITEMS_FILE_NAME
 
@@ -169,6 +170,68 @@ def _keep_previous(path: Path) -> None:
         return
 
 
+# --- a cleanup that could not be done ------------------------------------------
+#
+# The update prunes after its commit; with the file held (Google Drive), the
+# lines of the discarded windows stay. Window keys are reused, so "drop window
+# X later" is not enough: by then X may also have valid lines. What is noted
+# is the keys *and* the size of the file then. The file only grows at the end,
+# so the lines to drop are the ones that start before that size.
+
+_FINGERPRINT_BYTES = 4096
+
+
+def pending_prune_path(path: Path) -> Path:
+    return path.with_name(RAW_ITEMS_PENDING_FILE_NAME)
+
+
+def _fingerprint(path: Path, size: int) -> str | None:
+    """Of the bytes that end at `size`, to recognize a file that only grew
+    since (`None` when it is shorter than that)."""
+    with open(path, "rb") as file:
+        start = max(0, size - _FINGERPRINT_BYTES)
+        file.seek(start)
+        data = file.read(size - start)
+    return hashlib.sha256(data).hexdigest() if len(data) == size - start else None
+
+
+def _read_pending(path: Path) -> list[dict]:
+    """The noted cleanups that still describe the file at `path`. One made
+    before the file was rewritten or replaced is ignored."""
+    try:
+        noted = json.loads(pending_prune_path(path).read_text(encoding="utf-8"))["prunes"]
+        return [
+            {"size": int(entry["size"]), "windows": set(entry["windows"]), "groups": set(entry["groups"])}
+            for entry in noted if _fingerprint(path, int(entry["size"])) == entry["fingerprint"]
+        ]
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+
+
+def remember_failed_prune(path: Path, windows: set[str], groups: set[str]) -> None:
+    """Notes what a cleanup could not remove, for the next one to finish.
+    Never raises: the caller is already handling the failure."""
+    try:
+        entries = [*_read_pending(path), {"size": path.stat().st_size, "windows": windows, "groups": groups}]
+        write_text_atomic(pending_prune_path(path), json.dumps({"prunes": [
+            {
+                "size": entry["size"], "fingerprint": _fingerprint(path, entry["size"]),
+                "windows": sorted(entry["windows"]), "groups": sorted(entry["groups"]),
+            }
+            for entry in entries
+        ]}, ensure_ascii=False))
+    except OSError:
+        pass
+
+
+def finish_failed_prunes(path: Path) -> int:
+    """Does now the cleanup an earlier update could not. Returns how many
+    lines went. Raises like `prune` when the file is still held."""
+    if not pending_prune_path(path).exists():
+        return 0
+    return prune(path, lambda line: False)
+
+
 def prune(path: Path, is_stale: Callable[[dict], bool], *, temporary_suffix: str = ".tmp") -> int:
     """Drops the lines `is_stale` accepts. Returns how many were dropped.
 
@@ -184,9 +247,14 @@ def prune(path: Path, is_stale: Callable[[dict], bool], *, temporary_suffix: str
     kept on this computer (`_keep_previous`). With nothing to drop the
     file is left as it was. On any failure the temporary file goes and the
     error is raised (`ValueError` includes `UnicodeDecodeError` from a
-    corrupted file)."""
+    corrupted file).
+
+    Any cleanup left over from a failure (`remember_failed_prune`) is done in
+    the same pass: a rewrite moves the lines its note points at."""
     if not path.exists():
         return 0
+    pending = _read_pending(path)
+    position = 0
     temporary = path.with_name(path.name + temporary_suffix)
     dropped = 0
     try:
@@ -195,7 +263,14 @@ def prune(path: Path, is_stale: Callable[[dict], bool], *, temporary_suffix: str
         ) as target:
             for text in source:
                 line = parse(text)
-                if line is not None and is_stale(line):
+                left_over = pending and line is not None and any(
+                    position < entry["size"]
+                    and (line.get(WINDOW) in entry["windows"] or line.get(GROUP) in entry["groups"])
+                    for entry in pending
+                )
+                if pending:
+                    position += len(text.encode("utf-8"))
+                if line is not None and (left_over or is_stale(line)):
                     dropped += 1
                 else:
                     target.write(text)
@@ -211,4 +286,8 @@ def prune(path: Path, is_stale: Callable[[dict], bool], *, temporary_suffix: str
         except OSError:
             pass
         raise
+    try:
+        pending_prune_path(path).unlink(missing_ok=True)
+    except OSError:
+        pass  # its fingerprint no longer matches the rewritten file
     return dropped

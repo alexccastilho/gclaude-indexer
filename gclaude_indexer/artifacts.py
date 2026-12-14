@@ -651,7 +651,8 @@ def generate_cited_norms_md(conn, config: ProjectConfig, language: str) -> Path 
     (`structured`), with date, ementa, link, group and pages. Nothing when
     the collection has no act at all: an empty file in the package would
     make Claude look for legislation where there is none. The same norm on
-    two pages (the text and a republication) is one line with both pages."""
+    two pages (the text and a republication) is one line with both pages; undated ones
+    are the same norm only with the same summary."""
     t = lambda key, **kw: translate(language, key, **kw)  # noqa: E731
     path = Path(config.output_folder) / NORMS_FILENAME
     acts = conn.execute(
@@ -665,7 +666,9 @@ def generate_cited_norms_md(conn, config: ProjectConfig, language: str) -> Path 
     norms: dict[tuple[str, str | None, str], dict] = {}
     for act in acts:
         kind, number, ementa = _split_norm_summary(act["summary"], act["type"])
-        norm_key = (kind, number, act["date"] or "")
+        # With no date, type and number do not name one act ("Portaria nº 10"
+        # exists in every agency): the summary tells them apart.
+        norm_key = (kind, number, act["date"] or " ".join((ementa or "").casefold().split()))
         source = physical.get((act["group_key"], act["start_order"]))
         page = f"{source[0]} (p. {source[1]})" if source else _first_file(act["files"])
         norm = norms.setdefault(norm_key, {

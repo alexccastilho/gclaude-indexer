@@ -469,7 +469,14 @@ class TaskManager:
                     task.running = False
                     task.ended.set()
 
-        threading.Thread(target=body, daemon=True).start()
+        try:
+            threading.Thread(target=body, daemon=True).start()
+        except RuntimeError as exc:
+            # `body` never ran, so its `finally` will not end the task.
+            task.error = str(exc)[:500]
+            task.finished_at = time.monotonic()
+            task.running = False
+            task.ended.set()
         return task
 
     @staticmethod
@@ -540,15 +547,22 @@ class TaskManager:
                     if task.error or stop_signal.should_stop():
                         break
             finally:
-                with self._lock:
-                    chains = self._chains.get(project_id)
-                    if chains is not None:
-                        chains[:] = [chain for chain in chains if chain is not stop_signal]
-                        if not chains:
-                            del self._chains[project_id]
+                self._forget_chain(project_id, stop_signal)
 
-        threading.Thread(target=body, daemon=True).start()
+        try:
+            threading.Thread(target=body, daemon=True).start()
+        except RuntimeError:
+            self._forget_chain(project_id, stop_signal)
+            raise
         return stop_signal
+
+    def _forget_chain(self, project_id: int, stop_signal: StopSignal) -> None:
+        with self._lock:
+            chains = self._chains.get(project_id)
+            if chains is not None:
+                chains[:] = [chain for chain in chains if chain is not stop_signal]
+                if not chains:
+                    del self._chains[project_id]
 
     def has_chain(self, project_id: int) -> bool:
         """A "run all" chain of this project is alive."""

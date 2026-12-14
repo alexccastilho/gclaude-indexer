@@ -5,7 +5,7 @@
 
 """Project deletion: takes the project out of the
 local catalog and, optionally, also deletes everything generated in the
-output folder — including the folder itself.
+output folder — and the folder itself, if that leaves it empty.
 
 Never touches the source folder: only the output folder
 (`config.output_folder`) is a candidate for deletion, and only when
@@ -22,7 +22,7 @@ from . import recycle, workdir
 from .catalog import CatalogEntry, remove_project
 from .events import LOG_FOLDER_NAME
 from .lock import LOCK_FILE_NAME
-from .managed_block import BACKUP_SUFFIX, without_managed_block
+from .managed_block import BACKUP_SUFFIX, has_unclosed_block, without_managed_block
 from .output_names import (
     CLAUDE_MD_FILENAME,
     GROUP_INDEX_GLOB,
@@ -38,7 +38,7 @@ from .output_names import (
     SEARCH_LAUNCHER_FILENAME,
     TIMELINE_FILENAME,
 )
-from .paths import PROJECT_DB_NAME, RAW_ITEMS_FILE_NAME
+from .paths import PROJECT_DB_NAME, RAW_ITEMS_FILE_NAME, RAW_ITEMS_PENDING_FILE_NAME
 
 
 # Everything the system writes into an output folder — and only that. The
@@ -46,7 +46,7 @@ from .paths import PROJECT_DB_NAME, RAW_ITEMS_FILE_NAME
 GENERATED_FOLDERS = (workdir.CONVERTED_FOLDER, workdir.BLOCKS_FOLDER, "windows", LOG_FOLDER_NAME)
 GENERATED_FILES = (
     PROJECT_DB_NAME, *PROJECT_DB_SIDECARS,
-    LOCK_FILE_NAME, f"{LOCK_FILE_NAME}.*.tmp", RAW_ITEMS_FILE_NAME,
+    LOCK_FILE_NAME, f"{LOCK_FILE_NAME}.*.tmp", RAW_ITEMS_FILE_NAME, RAW_ITEMS_PENDING_FILE_NAME,
     INDEX_FILENAME, GROUP_INDEX_GLOB, TIMELINE_FILENAME, REVIEW_FILENAME, REVIEW_FULL_FILENAME,
     LEITURA_MAP_FILENAME,
     # The Planalto legislation and the per-group timeline. Without these,
@@ -68,9 +68,12 @@ class DeletionResult:
 
 def delete_project(entry: CatalogEntry, delete_files: bool) -> DeletionResult:
     """Removes `entry` from the catalog and, if `delete_files`, deletes
-    the whole output folder with `shutil.rmtree`. Call only after
-    closing/releasing the sqlite connection and this folder's lock (Windows
-    will not let you delete an open file)."""
+    what the system generated in the output folder (`GENERATED_FOLDERS`,
+    `GENERATED_FILES`, the reading parts and the managed block of the
+    instruction files). The folder itself goes only if that leaves it empty:
+    whatever the user kept in it stays. Call only after closing/releasing the
+    sqlite connection and this folder's lock (Windows will not let you delete
+    an open file)."""
     remove_project(entry.id)
 
     if not delete_files:
@@ -145,12 +148,15 @@ def _remove_quietly(path: Path) -> None:
 def _strip_generated_block(path: Path) -> None:
     """Instruction files are shared with the user (see `managed_block.py`):
     the generated block goes, their own text stays. A file left with
-    nothing but the block was entirely ours and is deleted."""
+    nothing but the block was entirely ours and is deleted. With the end mark
+    gone, their text cannot be told from ours: the file and its copies stay."""
     if not path.is_file():
         return
     try:
         text = path.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError):
+        return
+    if has_unclosed_block(text):
         return
     remaining = without_managed_block(text)
     if remaining.strip():

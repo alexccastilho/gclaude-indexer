@@ -209,7 +209,12 @@ def refresh_lock(output_folder, lock: LockInfo) -> LockInfo:
     """Heartbeat: updates only `updated_at`, keeping the rest. Raises
     `LockLostError`, without writing, when another installation's lock is in
     the folder now. A missing or unreadable file is written again: the Drive
-    client can hide the file for a moment, and that is not a take-over."""
+    client can hide the file for a moment, and that is not a take-over. A
+    missing *folder* is another matter (moved from outside, or the drive went
+    away): writing would bring it back holding nothing but the lock, so it
+    raises `FileNotFoundError`."""
+    if not Path(output_folder).is_dir():
+        raise FileNotFoundError(str(output_folder))
     current = _load(output_folder)
     if isinstance(current, LockInfo) and not is_ours(current):
         raise LockLostError(str(output_folder))
