@@ -19,6 +19,7 @@ has to find them.
 from __future__ import annotations
 
 from collections.abc import Callable
+from datetime import datetime
 from pathlib import Path
 
 BEGIN_MARK = (
@@ -100,7 +101,9 @@ def _split(existing: str) -> tuple[str, str] | None:
 
     A begin mark with no end mark (a hand edit gone wrong) takes the rest of
     the file as the old block: keeping it would leave a second, stale copy of
-    the instructions next to the new one.
+    the instructions next to the new one. What the user wrote after it is
+    not told apart from the block, so whoever writes the file keeps a copy
+    first (`has_unclosed_block`).
     """
     start = existing.find(_BEGIN_PREFIX)
     if start < 0:
@@ -108,6 +111,13 @@ def _split(existing: str) -> tuple[str, str] | None:
     end = existing.find(END_MARK, start)
     after = "" if end < 0 else existing[end + len(END_MARK):]
     return existing[:start], after
+
+
+def has_unclosed_block(text: str) -> bool:
+    """A begin mark with no end mark: somebody deleted the end one by hand,
+    and text of theirs may follow with nothing separating it."""
+    start = text.find(_BEGIN_PREFIX)
+    return start >= 0 and text.find(END_MARK, start) < 0
 
 
 def has_managed_block(text: str) -> bool:
@@ -186,13 +196,22 @@ def write_managed(
 
     The first time a file with no marks is touched, a copy goes to
     `<name>.bak` — the only moment the user's own content is restructured,
-    and the only one that cannot be undone from the file itself.
+    and the only one that cannot be undone from the file itself. The same
+    goes for a block whose end mark is gone (`has_unclosed_block`): there the
+    rest of the file is replaced, so that copy is always made, under another
+    name when `.bak` is taken.
     """
     existing = path.read_text(encoding="utf-8") if path.exists() else None
     if existing and existing.strip() and _split(existing) is None:
         backup = path.with_name(path.name + BACKUP_SUFFIX)
         if not backup.exists():
             backup.write_text(existing, encoding="utf-8")
+    elif existing and has_unclosed_block(existing):
+        backup = path.with_name(path.name + BACKUP_SUFFIX)
+        if backup.exists():
+            stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+            backup = path.with_name(f"{path.name}.{stamp}{BACKUP_SUFFIX}")
+        backup.write_text(existing, encoding="utf-8")
 
     merged = merge_managed(existing, generated, is_legacy=is_legacy, user_text=user_text)
     # An identical file is left alone (see `artifacts.write_if_changed`).

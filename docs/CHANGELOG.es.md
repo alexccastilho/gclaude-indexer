@@ -2,6 +2,22 @@
 
 Todos los cambios relevantes de este proyecto están en este archivo. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), y el proyecto adopta el [Versionado Semántico](https://semver.org/lang/es/).
 
+## [0.1.2] - 2026-12-14
+
+### Corregido
+
+- Los archivos de Word, PowerPoint y Visio en formato antiguo (`.doc`, `.ppt`, `.vsd`) firmados como `.p7m` ahora se leen, si LibreOffice está instalado. Un `.p7m` ya ignorado por una versión anterior solo vuelve cuando el archivo cambia.
+- Un archivo de instrucciones cuyo bloque generado perdió la marca de fin se copia a `.bak` antes de volver a escribirse, y eliminar el proyecto deja ese archivo como está.
+- Un modelo local ya descargado no cuenta más como falta de espacio en disco.
+- Cuando la detección de idioma de los archivos escaneados se abandona, el registro del proyecto dice cuántos archivos quedaron sin ella.
+- Una limpieza que falló porque un archivo estaba en uso se termina después, en vez de dejar elementos antiguos en la importación.
+- Cuando el traslado de la carpeta del proyecto falla a mitad de camino, el registro lista los elementos que quedaron en los dos lugares.
+- Una carpeta de proyecto movida o no disponible ya no se vuelve a crear solo con el archivo de bloqueo.
+- Un proyecto ya no queda marcado como ocupado cuando una operación no logra empezar.
+- "N. A.", con espacio, se lee como "no disponible", y las normas sin fecha ya no se unen cuando sus resúmenes son diferentes.
+- Instalador: la instalación silenciosa de Ghostscript espera a que el instalador termine.
+- Desinstalador: solo quita las configuraciones de Ollama que todavía tienen el valor escrito por el instalador.
+
 ## [0.1.1] - 2026-12-11
 
 ### Corregido

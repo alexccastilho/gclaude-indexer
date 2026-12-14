@@ -107,6 +107,8 @@ PROJECT_DB_NAME = "project.db"
 # What the classification engines write, one item per line, and the import
 # step reads back into the database.
 RAW_ITEMS_FILE_NAME = "raw_items.jsonl"
+# What a cleanup of that file could not remove, until the next one does.
+RAW_ITEMS_PENDING_FILE_NAME = "raw_items.pending.json"
 # Marker the Sets write in the destination folder (which has no
 # `project.db`): it is what makes the scan of any project recognise the
 # folder as generated output and not index it as a document.

@@ -260,7 +260,14 @@ def _prune_raw_items(
     # 0. A failure (`OSError`, or `ValueError` from a corrupted file)
     # reaches the caller's counted-and-warned channel rather than escape
     # past a commit that already succeeded.
-    return raw_items.prune(raw_items.path_in(output_dir), _is_stale)
+    path = raw_items.path_in(output_dir)
+    try:
+        return raw_items.prune(path, _is_stale)
+    except (OSError, ValueError):
+        # The window rows are gone: without this note nothing could name
+        # these lines again. The import finishes it.
+        raw_items.remember_failed_prune(path, discarded_keys, discarded_groups)
+        raise
 
 
 def _record_removals(conn: sqlite3.Connection, plan: UpdatePlan) -> int:

@@ -660,6 +660,30 @@ function Add-PulledModelRecord {
     }
 }
 
+function Set-OllamaSettingRecord {
+    <#
+    .SYNOPSIS
+        Notes the value this installer gave an Ollama variable (NAME=value).
+    .DESCRIPTION
+        The uninstaller removes a variable only while it holds the value
+        noted here, so one the person changed afterwards stays.
+    #>
+    param(
+        [Parameter(Mandatory)][string]$RecordPath,
+        [Parameter(Mandatory)][string]$Name,
+        [Parameter(Mandatory)][string]$Value
+    )
+    try {
+        $lines = @()
+        if (Test-Path -LiteralPath $RecordPath) {
+            $lines = @(Get-Content -LiteralPath $RecordPath -ErrorAction Stop | Where-Object { -not "$_".StartsWith("$Name=") })
+        }
+        Set-Content -LiteralPath $RecordPath -Value ($lines + "$Name=$Value") -Encoding UTF8 -ErrorAction Stop
+    } catch {
+        Write-Host "  (could not note the value of $Name for the uninstaller.)" -ForegroundColor Yellow
+    }
+}
+
 function Start-OllamaIfNeeded {
     <#
     .SYNOPSIS
@@ -1653,15 +1677,20 @@ function New-GhostscriptUnattendedScript {
         line literally, spaces included — and `Start-Process` passes a
         single string through untouched.
 
-        Why killing it is safe: by the time `gswin64c --version` answers,
-        every file has been written; what is left on screen is a "Finish"
-        page whose only job is to wait for a click.
+        Why it is not killed as soon as `gswin64c --version` answers: the
+        vendor's script (`psi/nsisinst.nsi` in ghostpdl) writes the binary
+        first, then runs the Visual C++ runtime, writes the registry keys and
+        leaves `uninstgs.exe` for last. Once that file is there, what is left
+        on screen is a "Finish" page whose only job is to wait for a click.
+        Past $SettleSeconds without it, the binary still answers, and that
+        is what the caller asked for.
     #>
     param(
         [Parameter(Mandatory)][string]$InstallerPath,
         [Parameter(Mandatory)][string]$Destination,
         [Parameter(Mandatory)][string]$BinaryPath,
-        [int]$TimeoutSeconds = 600
+        [int]$TimeoutSeconds = 600,
+        [int]$SettleSeconds = 90
     )
 
     # Single quotes in the generated script, doubled inside, so a folder
@@ -1694,6 +1723,15 @@ while (`$true) {
     if (`$process.HasExited) { `$ready = Test-Answers; break }
     if ((Get-Date) -ge `$deadline) { break }
     Start-Sleep -Seconds 2
+}
+
+if (`$ready) {
+    `$uninstaller = Join-Path `$destination 'uninstgs.exe'
+    `$settled = (Get-Date).AddSeconds($SettleSeconds)
+    while (-not `$process.HasExited -and -not (Test-Path -LiteralPath `$uninstaller) -and (Get-Date) -lt `$settled) {
+        Start-Sleep -Seconds 1
+    }
+    if (-not `$process.HasExited) { Start-Sleep -Seconds 2 }
 }
 
 if (-not `$process.HasExited) {
@@ -3306,11 +3344,13 @@ if ($AmdRdna12) {
 }
 
 $OllamaSettingsChanged = $false
+$OllamaSettingsRecord = Join-Path $LocalFolder "ollama_settings.txt"
 foreach ($name in $OllamaSettings.Keys) {
     $wanted = $OllamaSettings[$name]
     $current = [Environment]::GetEnvironmentVariable($name, "User")
     if ($current -eq $wanted) {
         Write-Host ("  {0} = {1} (already set)" -f $name, $wanted)
+        Set-OllamaSettingRecord -RecordPath $OllamaSettingsRecord -Name $name -Value $wanted
         continue
     }
     $ours = $AmdRdna12 -and $OllamaInstallerDefaults.ContainsKey($name) -and ($OllamaInstallerDefaults[$name] -contains $current)
@@ -3323,6 +3363,7 @@ foreach ($name in $OllamaSettings.Keys) {
     }
     try {
         [Environment]::SetEnvironmentVariable($name, $wanted, "User")
+        Set-OllamaSettingRecord -RecordPath $OllamaSettingsRecord -Name $name -Value $wanted
         Set-Item -Path ("Env:{0}" -f $name) -Value $wanted
         $OllamaSettingsChanged = $true
         Write-Host ("  {0} = {1}" -f $name, $wanted) -ForegroundColor Green

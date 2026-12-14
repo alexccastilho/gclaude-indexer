@@ -1035,6 +1035,29 @@ def _signed_content_text(kind: str, content: bytes, config: ProjectConfig) -> tu
         return "", True
 
 
+# The stream each old Office program names its document with, inside the OLE
+# container (the names are UTF-16 there).
+_LEGACY_OLE_STREAMS = (
+    ("WordDocument".encode("utf-16-le"), ".doc"),
+    ("PowerPoint Document".encode("utf-16-le"), ".ppt"),
+    ("VisioDocument".encode("utf-16-le"), ".vsd"),
+)
+_SPREADSHEET_OLE_STREAMS = ("Workbook\0".encode("utf-16-le"), "\0Book\0".encode("utf-16-le"))
+
+
+def _legacy_suffix_of_signed(name: str, content: bytes) -> str | None:
+    """The extension LibreOffice needs to open this OLE content: the one
+    under the signature (`contrato.doc.p7m`), otherwise what the container
+    holds. `None` when it is no old Office document (a spreadsheet, a
+    message), which other readers take."""
+    inner = Path(Path(name).stem).suffix.lower()
+    if inner in EXTENSION_CATEGORIES[LEGACY_CATEGORY]:
+        return inner
+    if any(stream in content for stream in _SPREADSHEET_OLE_STREAMS):
+        return None  # a document embedded in a sheet also leaves its stream here
+    return next((suffix for stream, suffix in _LEGACY_OLE_STREAMS if stream in content), None)
+
+
 def _convert_signed(
     config: ProjectConfig, row: dict, source_path: Path, output_dir: Path, ocrmypdf_jobs: int, events: list,
     notes: dict | None = None,
@@ -1073,6 +1096,17 @@ def _convert_signed(
             inner.write_bytes(content)
             content = light_formats.convert_to_pdf_bytes(inner)
         kind = "pdf"
+    elif kind == "xls":
+        suffix = _legacy_suffix_of_signed(row["name"], content)
+        soffice = legacy_office.soffice_path() if suffix else None
+        if soffice is not None:
+            import tempfile
+
+            with tempfile.TemporaryDirectory(prefix="gclaude-p7m-") as folder:
+                inner = Path(folder) / ("conteudo" + suffix)
+                inner.write_bytes(content)
+                content = legacy_office.convert_to_pdf_bytes(inner, soffice)
+            kind = "pdf"
 
     if kind == "binary":
         workdir.signed_intermediate(output_dir, relative_path, extension, None)
@@ -1096,7 +1130,8 @@ def _convert_signed(
     except light_formats.LightFormatError:
         if kind != "xls":
             raise
-        # OLE that is not a spreadsheet (a `.doc`, a `.ppt`): no reader here.
+        # OLE that is not a spreadsheet: a type nobody reads, or a `.doc`
+        # with no LibreOffice on this computer.
         workdir.signed_intermediate(output_dir, relative_path, extension, None)
         return {
             "sql": skipped_sql, "params": (REASON_BINARY, row["id"]), "ocr_applied": False,
@@ -2269,11 +2304,14 @@ def _ensure_models(models: list[str], tesseract: str | None) -> list[str]:
     return missing
 
 
-def _run_detection(config: ProjectConfig, rows: list[dict], present: frozenset[str], osd_ready: bool, should_stop):
+def _run_detection(
+    config: ProjectConfig, rows: list[dict], present: frozenset[str], osd_ready: bool, should_stop, on_stall=None,
+):
     """`ocr_detection.detect_file` of each row, in the same guarded pool as
     the conversion (deadline per file, Stop). A file that fails or goes past
     its deadline gets no detection: the language of the group or of the
-    project applies."""
+    project applies. `on_stall(count)` is told when the pool gives up, with
+    the number of files left without one."""
     results: dict[int, dict] = {}
     if not rows:
         return results
@@ -2297,8 +2335,18 @@ def _run_detection(config: ProjectConfig, rows: list[dict], present: frozenset[s
                 if outcome.kind == OK:
                     results[outcome.item["id"]] = outcome.value
     except PoolStalledError:
-        pass
+        if on_stall is not None:
+            on_stall(len(rows) - len(results))
     return results
+
+
+def _report_detection_stall(conn, language):
+    def report(count: int) -> None:
+        record_event(
+            conn, "conversion", "warning", "log.conversion.detection_stalled", {"count": count}, language=language,
+        )
+
+    return report
 
 
 def _majority(values) -> str | None:
@@ -2443,13 +2491,14 @@ def _plan_languages(conn, config: ProjectConfig, rows, tesseract: str | None, sh
         return {}
     present = ocr_languages.present_models(tesseract) if tesseract else frozenset()
     osd_ready = "osd" in present
-    raw = _run_detection(config, candidates, present, osd_ready, should_stop)
+    on_stall = _report_detection_stall(conn, language)
+    raw = _run_detection(config, candidates, present, osd_ready, should_stop, on_stall=on_stall)
     needs = sorted({model for result in raw.values() for model in result["needs"]})
     if needs and not (should_stop is not None and should_stop()):
         _ensure_models(needs, tesseract)
         present = ocr_languages.present_models(tesseract)
         again = [row for row in candidates if raw.get(row["id"], {}).get("needs")]
-        raw.update(_run_detection(config, again, present, osd_ready, should_stop))
+        raw.update(_run_detection(config, again, present, osd_ready, should_stop, on_stall=on_stall))
     still_missing = sorted({model for result in raw.values() for model in result["needs"]})
 
     cache: dict = {}

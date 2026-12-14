@@ -141,7 +141,16 @@ def _start_operation(project_id: int, key: str, work, next_url: str) -> _Operati
             _release_slot(project_id)
 
     thread = threading.Thread(target=run, name=f"operation-{key}-{project_id}", daemon=True)
-    thread.start()
+    try:
+        thread.start()
+    except RuntimeError as exc:
+        # `run` never ran, so its `finally` will not free the slot.
+        operation.status = "error"
+        operation.message_key = "activity.failed"
+        operation.message_params = {"error": f"{type(exc).__name__}: {exc}"}
+        operation.finished_at = time.monotonic()
+        _release_slot(project_id)
+        return operation
     thread.join(OPERATION_INLINE_WAIT_SECONDS)
     return operation
 
