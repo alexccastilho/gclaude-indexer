@@ -178,6 +178,7 @@
 
   var FAN_STOPPED_TEXT = {{ t('resources.fan_stopped') | tojson }};
   var NEEDS_ADMIN_TEXT = {{ t('resources.sensors.needs_admin_short') | tojson }};
+  var NOT_INSTALLED_TEXT = {{ t('resources.sensors.not_installed_short') | tojson }};
   var MODEL_NONE_TEXT = {{ t('resources.model_none') | tojson }};
 
   // "used / total MB" when both are known, "used MB" when only the usage
@@ -223,7 +224,7 @@
     var el = document.getElementById(id);
     if (!el) return;
     if ((value === null || value === undefined) && privilegeMissing(reason, helperStatus)) {
-      el.textContent = NEEDS_ADMIN_TEXT;
+      el.textContent = helperStatus === "not_installed" ? NOT_INSTALLED_TEXT : NEEDS_ADMIN_TEXT;
       return;
     }
     showOrDash(id, value, suffix);

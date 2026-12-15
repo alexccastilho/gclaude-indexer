@@ -469,8 +469,11 @@ function Invoke-ElevatedScript {
     $scriptPath = Join-Path ([System.IO.Path]::GetTempPath()) ("GClaudeIndexer-elevated-{0}.ps1" -f ([guid]::NewGuid().ToString("N")))
     try {
         Set-Content -LiteralPath $scriptPath -Value $Script -Encoding utf8
+        # `Start-Process` joins the arguments with spaces and quotes none of
+        # them, and the temporary folder carries the Windows account's name:
+        # without quotes of its own, a name with a space cuts the path there.
         return Start-ProcessElevated -FilePath "powershell.exe" `
-            -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $scriptPath) `
+            -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$scriptPath`"") `
             -TimeoutSeconds $TimeoutSeconds
     } finally {
         Remove-Item -LiteralPath $scriptPath -Force -ErrorAction SilentlyContinue

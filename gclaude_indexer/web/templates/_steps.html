@@ -8,7 +8,12 @@
     <tr class="step-{{ step.status }}">
       <td>{{ t('step.' + step.chave + '.title') }}</td>
       <td><span class="status status-{{ step.status }}">{{ t('status.' + step.status) }}</span></td>
-      <td>{{ t('step.' + step.chave + ('.count_ignored' if step.vars.ignored is defined else '.count'), **step.vars) }}</td>
+      <td>{{ t('step.' + step.chave + ('.count_ignored' if step.vars.ignored is defined else '.count'), **step.vars) }}
+        {%- if step.ignored_reasons is defined and step.ignored_reasons %}
+        <div class="help">
+          {%- for reason, count in step.ignored_reasons %}{{ t('ignored.reason.' + reason) }}: {{ count }}{{ '; ' if not loop.last else '. ' }}{% endfor %}{{ t('run.ignored_see_log') -}}
+        </div>
+        {%- endif %}</td>
     </tr>
     {% endfor %}
   </tbody>

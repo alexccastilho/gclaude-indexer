@@ -2,6 +2,19 @@
 
 Todas as mudanças relevantes deste projeto estão neste arquivo. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o projeto adota o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [0.1.3] - 2026-12-15
+
+### Adicionado
+
+- O log lista, em toda varredura, os arquivos ignorados, com o motivo e o caminho completo (até 500 por motivo).
+- A etapa "Varredura" da tela Execução mostra quantos arquivos foram ignorados por motivo.
+
+### Corrigido
+
+- Instalador: numa conta do Windows com espaços no nome, as etapas que precisam de administrador falhavam sem rodar. O leitor de sensores da CPU nunca era instalado, nem o que mais dependia dessas etapas (o idioma do OCR em `Program Files` e a instalação alternativa do Ghostscript). Instalar esta versão por cima resolve.
+- Sem o leitor de sensores, a tela Execução diz que ele não está instalado, em vez de pedir um clique que não resolveria.
+- O resumo da varredura conta como ignorados os arquivos ignorados por varreduras anteriores, e não mais como sem mudança.
+
 ## [0.1.2] - 2026-12-14
 
 ### Corrigido

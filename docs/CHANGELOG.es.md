@@ -2,6 +2,19 @@
 
 Todos los cambios relevantes de este proyecto están en este archivo. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), y el proyecto adopta el [Versionado Semántico](https://semver.org/lang/es/).
 
+## [0.1.3] - 2026-12-15
+
+### Agregado
+
+- El registro lista, en cada escaneo, los archivos ignorados, con el motivo y la ruta completa (hasta 500 por motivo).
+- La etapa de escaneo de la pantalla Ejecución muestra cuántos archivos se ignoraron por cada motivo.
+
+### Corregido
+
+- Instalador: en una cuenta de Windows con espacios en el nombre, las etapas que necesitan administrador fallaban sin ejecutarse. El lector de sensores de la CPU nunca se instalaba, ni lo demás que dependía de esas etapas (el idioma del OCR en `Program Files` y la instalación alternativa de Ghostscript). Instalar esta versión encima lo resuelve.
+- Sin el lector de sensores, la pantalla Ejecución dice que no está instalado, en vez de pedir un clic que no lo resolvería.
+- El resumen del escaneo cuenta como ignorados los archivos ignorados por escaneos anteriores, y ya no como sin cambios.
+
 ## [0.1.2] - 2026-12-14
 
 ### Corregido

@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows [Semantic Versioning](https://semver.org/).
 
+## [0.1.3] - 2026-12-15
+
+### Added
+
+- The log lists, in every scan, the files that were ignored, with the reason and the full path (up to 500 for each reason).
+- The "Scan" step on the Run screen shows how many files were ignored for each reason.
+
+### Fixed
+
+- Installer: on a Windows account whose name has spaces, the steps that need administrator failed without running. The CPU sensor reader was never installed, and neither was what else depended on those steps (the OCR language in `Program Files` and the fallback installation of Ghostscript). Installing this version on top fixes it.
+- With the sensor reader missing, the Run screen says it is not installed, instead of asking for a click that could not help.
+- The scan's summary counts the files ignored by earlier scans as ignored, no longer as unchanged.
+
 ## [0.1.2] - 2026-12-14
 
 ### Fixed
