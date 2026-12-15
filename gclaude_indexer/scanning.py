@@ -37,7 +37,7 @@ from .file_types import (
     name_decision,
     needs_head,
 )
-from .i18n import DEFAULT_LANGUAGE, translate
+from .i18n import DEFAULT_LANGUAGE, nested, translate
 from .invalidation import discard_changed_file, discard_entering_file
 from . import source_folder
 from .source_folder import (
@@ -63,6 +63,9 @@ class ScanResult:
     waiting_updated: int = 0
     # Files ignored in this run, by reason (`file_types.REASON_*`).
     ignored_by_reason: dict[str, int] = field(default_factory=dict)
+    # Every ignored file this run came across, as `(reason, relative path)`:
+    # the new ones and those an earlier scan had already left out.
+    ignored_files: list[tuple[str, str]] = field(default_factory=list)
     # Copies (`duplicate`) released because the original changed content
     # (`_release_copies_of_old_content`). A set, filled inside the batch
     # operation: a batch redone after "database is locked" does not count
@@ -194,10 +197,13 @@ def scan(
                 writer.discard()
         raise
 
-    _record_ignored_summary(conn, result, language)
+    _record_ignored_files(conn, result, source_dir, language)
+    # `skipped` counts every file left as it was, the ignored ones of earlier
+    # scans included; here those belong with the ignored.
+    already_ignored = len(result.ignored_files) - result.ignored
     summary = {
         "new": result.discovered, "updated": result.updated,
-        "ignored": result.ignored, "unchanged": result.skipped,
+        "ignored": len(result.ignored_files), "unchanged": result.skipped - already_ignored,
     }
     # The edited waiting files only go in when there is one: a key of its
     # own, and not one more parameter in the usual key, so that the old
@@ -213,21 +219,41 @@ def scan(
     return result
 
 
-def _record_ignored_summary(conn: sqlite3.Connection, result: ScanResult, language: str | None) -> None:
-    """One event per run with the count by reason (one warning per file
-    would bury the log of a large folder). Google shortcuts get
-    their own, because the fix is something the person has to do."""
-    if not result.ignored_by_reason:
+# How many paths of one reason the log lists in each scan. A folder of
+# program files can hold tens of thousands of them.
+IGNORED_FILES_LISTED = 500
+
+
+def _record_ignored_files(
+    conn: sqlite3.Connection, result: ScanResult, source_dir: Path, language: str | None,
+) -> None:
+    """What the scan left out, in every run, new or not: one event with the
+    count by reason and one per reason with the full paths (one per file
+    would bury the log of a large folder). Google shortcuts get their own,
+    because the fix is something the person has to do."""
+    if not result.ignored_files:
         return
+    by_reason: dict[str, list[str]] = {}
+    for reason, relative_path in result.ignored_files:
+        by_reason.setdefault(reason, []).append(relative_path)
+    groups = sorted(by_reason.items(), key=lambda item: (-len(item[1]), item[0]))
     lang = language or DEFAULT_LANGUAGE
-    detail = "; ".join(
-        f"{translate(lang, 'ignored.reason.' + reason)}: {count}"
-        for reason, count in sorted(result.ignored_by_reason.items(), key=lambda item: (-item[1], item[0]))
-    )
+    detail = "; ".join(f"{translate(lang, 'ignored.reason.' + reason)}: {len(paths)}" for reason, paths in groups)
     record_event(
         conn, "scan", "warning", "log.scan.ignored_summary",
-        {"total": sum(result.ignored_by_reason.values()), "detail": detail}, language=language,
+        {"total": len(result.ignored_files), "detail": detail}, language=language,
     )
+    for reason, paths in groups:
+        listed = sorted(paths)[:IGNORED_FILES_LISTED]
+        record_event(
+            conn, "scan", "info",
+            "log.scan.ignored_files" if len(listed) == len(paths) else "log.scan.ignored_files_cut",
+            {
+                "reason": nested(f"ignored.reason.{reason}"), "count": len(paths), "shown": len(listed),
+                "files": "\n".join(str(source_dir / path) for path in listed),
+            },
+            language=language,
+        )
     google = result.ignored_by_reason.get("google_doc", 0)
     if google:
         record_event(conn, "scan", "warning", "log.scan.google_docs", {"count": google}, language=language)
@@ -316,6 +342,10 @@ def _scan_files(
 
         if unchanged:
             result.skipped += 1
+            if existing_row["status"] == SKIPPED:
+                # A row written without a reason: its type was not on the
+                # project's list.
+                result.ignored_files.append((existing_row["error"] or "extension_not_selected", relative_path))
             writer.flush_if_due()
             continue
 
@@ -509,6 +539,7 @@ def _record_ignored_file(
         writer.add(op)
     result.ignored += 1
     result.ignored_by_reason[reason] = result.ignored_by_reason.get(reason, 0) + 1
+    result.ignored_files.append((reason, relative_path))
     known_paths[relative_path] = {
         "relative_path": relative_path, "size": size, "sha256": "", "mtime": mtime,
     }

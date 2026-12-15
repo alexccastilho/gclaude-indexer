@@ -39,6 +39,7 @@ from __future__ import annotations
 import sqlite3
 import os
 import threading
+from collections import Counter
 from typing import Callable
 
 from ..conversion import ocr_retry_files
@@ -126,6 +127,15 @@ def step_status(conn, is_running: Callable[[str], bool]) -> list[dict]:
     # project on Google Drive each pass re-reads the table through the
     # drive (about 700 ms for the five, 94 ms for this one).
     by_status = dict(conn.execute("SELECT status, COUNT(*) FROM file GROUP BY status").fetchall())
+    # The reasons of the ignored files, for the scan's card. A query of its
+    # own: with `error` in the one above, the status index no longer covers
+    # it and every poll reads the whole table (120 ms against 2).
+    ignored_reasons: Counter[str] = Counter()
+    if by_status.get(SKIPPED):
+        for reason, count in conn.execute(
+            "SELECT error, COUNT(*) FROM file WHERE status = ? GROUP BY error", (SKIPPED,)
+        ):
+            ignored_reasons[reason or "extension_not_selected"] += count
     total_files = sum(by_status.values())
     # Plus the files whose OCR failed: the next conversion sends
     # them back to the queue, so the step is not done while they wait.
@@ -171,10 +181,12 @@ def step_status(conn, is_running: Callable[[str], bool]) -> list[dict]:
     # `_steps.html`/`_progress.html`/`next_pending_step` (`etapa.chave`, `etapa.status`).
     # `chave` stays in Portuguese (see the module
     # docstring); `status` is in English together with its values.
-    return [
+    steps = [
         {"chave": key, "status": "running" if is_running(key) else status, "vars": variables}
         for key, status, variables in raw
     ]
+    steps[0]["ignored_reasons"] = sorted(ignored_reasons.items(), key=lambda item: (-item[1], item[0]))
+    return steps
 
 
 def next_pending_step(steps: list[dict]) -> str | None:

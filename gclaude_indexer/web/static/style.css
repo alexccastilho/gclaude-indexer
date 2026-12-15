@@ -1056,6 +1056,8 @@ dialog.modal::backdrop { background: rgba(10, 11, 20, 0.55); }
 .log li { padding: 0.4rem 0.8rem; font-family: "Cascadia Mono", Consolas, monospace; font-size: 0.83rem; border-bottom: 1px solid #23262c; color: var(--color-log-text); }
 .log-time { color: var(--color-log-time); margin-right: 0.5rem; }
 .log-step { color: var(--color-log-step); margin-right: 0.5rem; }
+/* A list of files comes one path per line. */
+.log-message { white-space: pre-line; overflow-wrap: anywhere; }
 .log-error .log-message { color: #ff8a80; }
 .log-warning .log-message { color: #ffd479; }
 .log-empty { color: var(--color-log-time); padding: 0.6rem 0.8rem; }

@@ -349,8 +349,14 @@ def resources_json(project_id: int):
         # `refused`, `unavailable`, `already_elevated` or nothing), so the
         # screen can say "waiting for Windows" or "refused — click again"
         # instead of a dash while the snapshot has not arrived yet.
-        "helper_status": read_launch_status(),
+        # Nothing asked yet on a machine without the reader is already
+        # `not_installed`: the button there has nothing to start.
+        "helper_status": read_launch_status() or _reader_missing_status(),
     }
+
+
+def _reader_missing_status() -> str | None:
+    return None if sensor_service.protected_runtime_python() is not None else "not_installed"
 
 
 def _sensor_request_allowed(request: Request) -> bool:
