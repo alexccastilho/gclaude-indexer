@@ -472,10 +472,10 @@ a cada geração de relatórios.
 
 ## Como ler o índice
 
-- `{index}` é o sumário do acervo: uma entrada por peça, com tipo, data,
-  resumo, arquivo de origem e páginas. Quando o acervo é grande ou tem
-  vários grupos, o sumário se divide em `{group_index}`: leia o
-  `{index}` primeiro e abra só o do grupo que interessa.
+- `{index}` é o sumário dos grupos: diz qual arquivo de índice abrir para
+  cada um. As peças estão em `{group_index}`, uma linha por peça, com tipo,
+  data, resumo, arquivo de origem e páginas. Leia o `{index}` primeiro e
+  abra só o índice do grupo que interessa.
 - `{timeline}` traz as mesmas peças em ordem cronológica, com o resumo como título curto (o inteiro está no índice do grupo).
 - `{review}` mostra o que ficou de fora ou merece conferência (arquivos
   que falharam, páginas sem texto, lacunas).
@@ -514,10 +514,10 @@ every time the reports are generated.
 
 ## How to read the index
 
-- `{index}` is the collection's summary: one entry per item, with type,
-  date, summary, source file and pages. When the collection is large or has
-  several groups, the summary is split into `{group_index}`: read
-  `{index}` first and open only the group that matters.
+- `{index}` is the summary of the groups: it says which index file to open
+  for each one. The items are in `{group_index}`, one row per item, with
+  type, date, summary, source file and pages. Read `{index}` first and open
+  only the index of the group that matters.
 - `{timeline}` has the same items in chronological order, with the summary as a short title (the full one is in the group index).
 - `{review}` shows what was left out or deserves a check (files that
   failed, pages without text, gaps).
@@ -557,10 +557,10 @@ reescriben cada vez que se generan los informes.
 
 ## Cómo leer el índice
 
-- `{index}` es el sumario de la colección: una entrada por pieza, con tipo,
-  fecha, resumen, archivo de origen y páginas. Cuando la colección es grande
-  o tiene varios grupos, el sumario se divide en `{group_index}`: lea
-  primero `{index}` y abra solo el del grupo que interesa.
+- `{index}` es el sumario de los grupos: dice qué archivo de índice abrir
+  para cada uno. Las piezas están en `{group_index}`, una línea por pieza,
+  con tipo, fecha, resumen, archivo de origen y páginas. Lea primero
+  `{index}` y abra solo el índice del grupo que interesa.
 - `{timeline}` trae las mismas piezas en orden cronológico, con el resumen como título corto (el entero está en el índice del grupo).
 - `{review}` muestra lo que quedó fuera o merece revisión (archivos que
   fallaron, páginas sin texto, lagunas).
