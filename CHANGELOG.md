@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows [Semantic Versioning](https://semver.org/).
 
+## [0.1.4] - 2026-12-18
+
+### Fixed
+
+- **The instructions for Claude say where the items are.** The generated `CLAUDE.md` and `project_instructions.md` told Claude to look for items in `index.md`, which only lists the groups; they now point to each group's `index-<group>.md`.
+- **The rule about the original file states its exception.** In a large document read in parts, amounts and dates may come from the part's text, with the notice "extracted text, not checked"; tables still only once checked in the original. To get the new texts, generate the reports again and paste `project_instructions.md` into the Project.
+
 ## [0.1.3] - 2026-12-15
 
 ### Added

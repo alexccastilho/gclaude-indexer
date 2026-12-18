@@ -2,6 +2,13 @@
 
 Todas as mudanças relevantes deste projeto estão neste arquivo. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o projeto adota o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [0.1.4] - 2026-12-18
+
+### Corrigido
+
+- **As instruções para o Claude dizem onde as peças estão.** O `CLAUDE.md` e o `project_instructions.md` gerados mandavam procurar as peças em `index.md`, que só lista os grupos; agora apontam para o `index-<grupo>.md` de cada grupo.
+- **A regra do arquivo original declara a sua exceção.** Em documento grande lido em partes, valores e datas podem vir do texto da parte, com o aviso "texto extraído, não conferido"; tabela, só conferida no original. Para receber os textos novos, gere os relatórios de novo e cole o `project_instructions.md` no Project.
+
 ## [0.1.3] - 2026-12-15
 
 ### Adicionado
