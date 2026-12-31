@@ -1661,3 +1661,11 @@ html[data-theme="aqua"] {
 .auth-language { margin-top: 2rem; }
 .logout-form { display: inline; margin: 0; }
 .logout-form .ws-item { width: 100%; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+
+/* Cloud screen: one card per service. */
+.cloud-service { margin-top: 1.25rem; }
+.cloud-service h2 { margin-top: 0; }
+.cloud-service form, .cloud-service details { margin-top: 0.75rem; }
+.cloud-service summary { cursor: pointer; }
+.cloud-service input[type="password"] { width: min(100%, 28rem); padding: 0.5rem 0.65rem; }
+.score-table small { display: block; color: var(--color-text-weak); }

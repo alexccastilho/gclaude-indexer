@@ -26,7 +26,7 @@ from .step_state import last_known_status
 from .formatting import format_date, format_datetime
 from .i18n import AVAILABLE_LANGUAGES, LANGUAGE_COOKIE_NAME, valid_language, translate
 from .layout import AVAILABLE_LAYOUTS, LAYOUT_COOKIE_NAME, valid_layout
-from ..engine_names import ENGINE_LOCAL
+from ..engine_names import MODEL_ENGINES
 from .theme import THEME_COOKIE_NAME, AVAILABLE_THEMES, valid_theme
 
 
@@ -49,7 +49,7 @@ def _static_version() -> str:
 
 
 templates.env.globals["static_version"] = _static_version()
-templates.env.globals["ENGINE_LOCAL"] = ENGINE_LOCAL
+templates.env.globals["MODEL_ENGINES"] = MODEL_ENGINES
 # Where the project lives. Here and not in i18n: an address is not
 # translated, and three copies of it would be three chances to diverge.
 PROJECT_URL = "https://github.com/alexccastilho/gclaude-indexer"

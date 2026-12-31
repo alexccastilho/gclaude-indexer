@@ -68,6 +68,43 @@ forma exacta; el autor vale por el apellido o la sigla.
 
 ## Perfiles del modelo local
 
+## Modelos de nube (30 de diciembre de 2026)
+
+Mismo acervo y misma plantilla de respuestas, ventanas de 16 páginas con superposición de 2 (6 ventanas). Todos los modelos cubrieron 72 de 72 páginas.
+
+En todas las columnas, 10 es el mejor resultado y 0 es el peor. El motivo de cada nota está debajo de ella.
+
+| Modelo | Nota final | Calidad | Velocidad | Costo | Fiabilidad | Privacidad |
+|---|---|---|---|---|---|---|
+| Gemini 3.1 Flash-Lite | **8,1** | **8,6** 41 de 41 piezas; tipo 66%, fecha 85%, autor 80% | **7,4** 12 min (estimación) | **10** gratis | **10** ninguna falla | **2** el proveedor puede usar los textos |
+| Nemotron 3 Ultra | **8,0** | **8,9** 41 de 41 piezas; tipo 61%, fecha 100%, autor 90% | **7,0** 13 min (estimación) | **10** gratis | **8,6** 2 fallas en 14 solicitudes, repetidas con éxito | **2** el proveedor puede usar los textos |
+| Ornith 35B, Colab A100 | **7,8** | **8,7** 41 de 41 piezas; tipo 51%, fecha 100%, autor 95% | **5,5** 21 min (estimación) | **7,1** 3,3 unidades | **10** ninguna falla | **7** máquina temporal en su cuenta |
+| Ornith 9B, Colab A100 | **7,8** | **7,8** 40 de 41 piezas; tipo 43%, fecha 80%, autor 78% | **6,8** 14 min | **8,0** 2,2 unidades | **10** ninguna falla | **7** máquina temporal en su cuenta |
+| Gemini 3.5 Flash-Lite | **7,7** | **8,6** 41 de 41 piezas; tipo 68%, fecha 81%, autor 83% | **7,4** 12 min (estimación) | **10** gratis | **7,1** 5 fallas en 17 solicitudes, repetidas con éxito | **2** el proveedor puede usar los textos |
+| Muse 30B, Colab A100 | **7,7** | **8,6** 41 de 41 piezas; tipo 66%, fecha 88%, autor 82% | **5,3** 22 min | **6,9** 3,5 unidades | **10** ninguna falla | **7** máquina temporal en su cuenta |
+| Ornith 9B, Colab L4 | **7,0** | **7,8** 40 de 41 piezas; tipo 43%, fecha 80%, autor 78% | **2,8** 49 min | **8,0** 2,2 unidades | **10** ninguna falla | **7** máquina temporal en su cuenta |
+| Muse 30B, Colab L4 | **6,9** | **8,6** 41 de 41 piezas; tipo 66%, fecha 88%, autor 82% | **1,4** 76 min | **7,0** 3,5 unidades | **10** ninguna falla | **7** máquina temporal en su cuenta |
+| Qwen 4B, PC con tarjeta de 6 GB | **6,5** | **6,7** 34 de 41 piezas; tipo 47%, fecha 65%, autor 56% | **0** 123 min | **10** gratis | **10** ninguna falla | **10** nada sale de la PC |
+| GLM 5.3, OpenRouter | **6,0** | **8,4** 41 de 41 piezas; tipo 52%, fecha 87%, autor 86% | **0** 4 días: solo 50 solicitudes gratis por día | **10** gratis | **3,5** 22 fallas en 34 solicitudes, repetidas con éxito | **4** pasa por dos empresas, que declaran no entrenar con los textos |
+
+- **Nota final**: promedio de las otras cinco: la calidad vale 45%, la velocidad 20%, el costo 15%, la fiabilidad 10% y la privacidad 10%.
+- **Calidad**: cuánto acertó el índice en el acervo de demostración, comparado con una plantilla de 41 piezas. 10 es todo correcto. El tipo solo cuenta cuando es idéntico al de la plantilla: "dictamen jurídico" en lugar de "dictamen" vale como error. Una diferencia de hasta medio punto es un empate.
+- **Velocidad**: tiempo para clasificar poco más de 2 mil páginas, con la preparación de la máquina. 10 es hasta 5 minutos; 0 es 2 horas o más.
+- **Costo**: 10 no gasta nada. En Colab, la nota baja según las unidades de cómputo gastadas en esas páginas.
+- **Fiabilidad**: 10 quiere decir ninguna falla; cuanto menor la nota, más solicitudes rechazó el servicio en el primer intento. El programa repite la solicitud solo, y ninguna página se perdió.
+- **Privacidad**: 10 es que nada salga de la computadora; 7 es que el texto vaya a una máquina temporal de su propia cuenta; 4 es que pase por empresas que declaran no entrenar con él; 2 es que el proveedor pueda usar los textos para mejorar sus productos.
+
+Las fórmulas: calidad = 10 × (0,4 × F1 + 0,2 × tipo + 0,2 × fecha + 0,2 × autor); velocidad en escala logarítmica entre 5 y 120 min; costo = 10 − 2 × unidades por mil páginas; fiabilidad = 10 × solicitudes atendidas ÷ solicitudes enviadas.
+
+Qué tener en cuenta:
+
+- El acervo tiene 41 piezas, así que una pieza vale unos 2,4 puntos de F1. Notas de calidad de 8,6 a 8,9 son un empate.
+- Las velocidades de Gemini y Nemotron son proyecciones (unos 12 y 13 min) a partir del demo y de los límites de solicitudes, no una ejecución de ese tamaño. Las de Colab y los 123 min de Qwen 4B vienen de ejecuciones completas de poco más de 2 mil páginas: en la A100, 14 min para Ornith 9B y 22 para Muse; en la L4, 49 y 76 min. Los 21 min de Ornith 35B se proyectan a partir de una parte de la ejecución.
+- El Ornith 9B local no tuvo el tiempo medido en esta ronda. La G4 nunca estuvo disponible en Colab, así que no tiene medición. Kaggle tampoco todavía: no deja que una cuenta recién creada ejecute cuadernos. Falta confirmar allí la lectura completa y si Muse 30B y Ornith 35B caben. Ornith 35B no cabe en la L4.
+- Para documentos confidenciales, la elección es el modelo local, o Colab si las reglas de su trabajo lo permiten.
+- El GLM 5.3 gratuito se midió el 31/12/2026, en dos rondas de la demostración (calidad 8,3 y 8,4). El servidor gratuito estaba lleno en 22 de las 34 solicitudes; el programa espera y repite, y esos rechazos no gastaron la cuota del día. La demostración tardó 1 min 44 s y 2 min 55 s.
+
+
 El proyecto elige uno de dos perfiles según la tarjeta de video. La misma colección de demostración, con salida estructurada:
 
 | Perfil | F1 | Piezas (41) | Tiempo |

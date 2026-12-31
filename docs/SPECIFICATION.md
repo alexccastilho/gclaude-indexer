@@ -41,7 +41,8 @@ original file.
 ## 2. Constraints
 
 - Application name: **GClaude Indexer**.
-- Runs on Windows. Reading, OCR and classification are local. The only
+- Runs on Windows. Reading and OCR are local, and so is classification unless
+  the project uses a cloud engine (section 5, step 6). The only other
   network traffic is the LexML search (opt-in) and the on-demand component
   downloads (section 3.1), which come only from a pinned manifest
   with the SHA-256 of every file and carry no document content.
@@ -490,8 +491,8 @@ is indexed. The step reads the pages without their text and checks
 existing windows with one query per group.
 
 **6. Classification.** An isolated step behind a single interface, with
-two interchangeable engines selectable in the form (plus an `automatic`
-mode that resolves to one of them, described below). Both of them
+interchangeable engines selectable in the form (plus an `automatic`
+mode that resolves to `rules` or `local`, described below). All of them
 receive a window's text and return the same item structure, so the
 following steps never need to know which engine ran.
 
@@ -499,6 +500,9 @@ following steps never need to know which engine ran.
 |---|---|---|---|---|
 | `rules` | zero | nobody | no | good on a well-structured collection; lower on irregular ones |
 | `local` | zero | nobody | no | better than `rules` on date and author |
+| `colab` | units of the user's Colab plan | the user | yes | equal to or better than `local` |
+| `gemini` | zero on the free tier | the user | yes | better than `local` with Qwen 4B |
+| `nvidia` | zero, trial use only | the user | yes | better than `local` with Qwen 4B |
 
 **`rules` engine, the zero-dependency default.** Purely deterministic:
 - Date by regular expression, covering `15/05/2024`, `15.05.2024` and
@@ -520,18 +524,49 @@ following steps never need to know which engine ran.
 
 **`local` engine.** An open model served by Ollama on
 `http://127.0.0.1:11434`. No account, no key, no external network traffic
-after the model is downloaded once. The project picks a
-profile, not a model (`local_models.py`): Fastest (`qwen3.5:4b`,
+after the model is downloaded once. The project form offers no choice of model: the
+card decides (`local_models.py`), between two profiles: Fastest (`qwen3.5:4b`,
 `ollama_models.DEFAULT_LOCAL_MODEL`) or Best quality (`ornith-1.5:9b`).
 `automatic`, the default, resolves to Best quality on a card with 8 GB of
 VRAM or more (counted from 7680 MB) and to Fastest on smaller cards or
 without one; while the larger model is not downloaded and the smaller one
-is, the smaller one runs. The "Local model" field can also name any other
-installed Ollama model — it is fed by `GET /api/tags` against the local
-Ollama instance, with a free-text fallback when Ollama does not respond. A connection failure falls back to the `rules` engine,
+is, the smaller one runs. A project saved with a profile or with the name of
+another model keeps it. A connection failure falls back to the `rules` engine,
 with a warning event. Hardware too small to hold the chosen model
 (combined VRAM + RAM, with a 20% margin) is checked before running it —
 see section 10.2.
+
+**Cloud engines** (`engine_names.CLOUD_ENGINES`; the prompt, the grouping and
+the item structure are those of `local`):
+- `automatic` never resolves to one of them, and they never fall back to
+  `rules`: a refusal, a used-up quota or a service that is down stops the
+  run with the remaining windows `pending`.
+- Two conditions before anything is sent: `cloud_consent` in the project and
+  the key in this computer (`cloud_secrets.py`, DPAPI, private folder; never
+  in the project, in Drive, in an address or in the log).
+- `gemini`, `openrouter_free` and `nvidia` (`cloud_api.py`, `engine_cloud.py`):
+  one HTTPS request per window, paced below the provider's limit. A service that
+  refuses every request (HTTP 4xx) stops the run; it never leaves windows done
+  with nothing in them. OpenRouter is asked only for providers that state they
+  do not train on the texts. The name is not `openrouter`, an engine removed
+  long ago whose projects open as `rules`.
+- `colab` (`colab_api.py`, `colab_run.py`, `remote_run.py`, `remote_worker.py`): one batch job on
+  a machine created through Google's official API with the user's own OAuth
+  client. The machine is recorded before it is asked for and deleted at the
+  end, on a stop, on an error and, if the program went down, at its next
+  start. Limits: 120 minutes in all, 20 without progress. A card other than
+  the one asked for is refused before any text is sent.
+- `kaggle` (`kaggle_api.py`, `kaggle_run.py`, same `remote_run.py` and
+  `remote_worker.py`): a private dataset with the job and a private notebook
+  with two T4 cards, both deleted at the end, on a stop and on an error. Kaggle
+  hands the files over only when the notebook ends: no progress by window, and
+  a stop loses the job. The reading ends by itself after 300 minutes.
+- What is on a remote service is written down in one file per thing, held with
+  a lock of the operating system while in use (`remote_record.py`), so that two
+  programs never delete each other's. The sign-in cannot be removed or replaced
+  while something is still there, unless the user says it was ended on the site.
+- Models: `cloud_models.py`. Window: 16 pages, the size they were measured
+  with (`docs/QUALITY.md`).
 
 `CLAUDE.md` in the output
 folder is consultation-only: how to read the index and use `buscar.bat`, with a

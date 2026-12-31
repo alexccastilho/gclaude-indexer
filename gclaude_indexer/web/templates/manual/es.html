@@ -38,7 +38,7 @@
 <ol>
   <li><strong>Ahorro de su suscripción de Claude.</strong> En lugar de enviar todo el acervo para que Claude lo lea, usted entrega solo el índice. Claude consulta el índice, descubre qué documento y qué página interesan, y abre solo eso.</li>
   <li><strong>Acervos mucho más grandes de lo que Claude soporta.</strong> Claude tiene un límite de cuánto texto considera a la vez. Un índice compacto, dividido por grupo, cabe en ese límite incluso cuando el acervo tiene miles de páginas.</li>
-  <li><strong>Confidencialidad.</strong> La lectura, el reconocimiento de texto (OCR) y la clasificación ocurren en esta máquina. Ningún documento se envía a internet durante el procesamiento. La base queda en una carpeta suya. Si esa carpeta está en Google Drive, puede usarla desde cualquier computadora. Los componentes opcionales (formatos antiguos, audio y vídeo, idiomas extra del OCR) se descargan una vez, bajo demanda; vea <a href="#formatos">Formatos aceptados y componentes opcionales</a>.</li>
+  <li><strong>Confidencialidad.</strong> La lectura, el reconocimiento de texto (OCR) y la clasificación ocurren en esta máquina. Ningún documento se envía a internet, salvo que usted active un motor de nube en el proyecto. La base queda en una carpeta suya. Si esa carpeta está en Google Drive, puede usarla desde cualquier computadora. Los componentes opcionales (formatos antiguos, audio y vídeo, idiomas extra del OCR) se descargan una vez, bajo demanda; vea <a href="#formatos">Formatos aceptados y componentes opcionales</a>.</li>
   <li><strong>Actualización sin empezar de nuevo.</strong> Cuando usted agrega, modifica o elimina documentos, el programa rehace solo lo que cambió.</li>
   <li><strong>Uso personal o en equipo.</strong> Funciona para una sola persona o para un equipo que comparte la misma carpeta en Drive o en un servidor de archivos.</li>
 </ol>
@@ -162,6 +162,7 @@
     <tr><td><strong>Automático</strong> (recomendado)</td><td>la del motor que elija</td><td>la del motor que elija</td><td>nada</td><td>En caso de duda. Usa el modelo local si la computadora lo soporta; si no, las reglas.</td></tr>
     <tr><td><strong>Reglas</strong></td><td>segundos</td><td>buena en el tipo de la pieza, floja en la fecha y el autor</td><td>nada</td><td>Acervos muy grandes y estandarizados (oficios, providencias), o para tener un primer resultado ahora.</td></tr>
     <tr><td><strong>Modelo local (Ollama)</strong></td><td>de segundos a medio minuto por ventana, según la tarjeta de video</td><td>buena en la fecha y el autor; a veces parte una pieza en dos</td><td>Ollama instalado; una tarjeta de video ayuda mucho</td><td>El mejor equilibrio: sin internet y sin gastar la suscripción de Claude.</td></tr>
+    <tr><td><strong>Nube (Colab, Kaggle, Gemini, OpenRouter, Nemotron)</strong></td><td>minutos, incluso sin tarjeta de video</td><td>igual o mejor que la del modelo local</td><td>internet, su propia clave y su autorización en el proyecto</td><td>Un acervo grande en una computadora débil, cuando el texto pueda salir de la máquina. Claves, límites y notas están en la pantalla <a href="/cloud">Nube</a>.</td></tr>
   </tbody>
 </table>
 </div>
@@ -398,7 +399,8 @@
 <section id="privacidade">
 <h2>25. Privacidad y seguridad</h2>
 <ul>
-  <li>Los documentos se leen y se clasifican <strong>solo en esta computadora</strong>. El motor local se comunica únicamente con el Ollama de esta máquina, nunca a través de internet.</li>
+  <li>Los documentos se leen y se clasifican <strong>solo en esta computadora</strong>, salvo que usted elija un motor de nube. El motor local se comunica únicamente con el Ollama de esta máquina, nunca a través de internet.</li>
+  <li><strong>Motores de nube</strong> (apagados de fábrica): el texto de las páginas va al servicio elegido, y solo con la clave registrada y la autorización marcada en el proyecto. El modo automático nunca elige la nube. Kaggle solo permite uso personal y no comercial. Las versiones gratuitas de Gemini y Nemotron pueden usar los textos para mejorar sus productos: no las use con documentos confidenciales ni con datos personales.</li>
   <li>El programa solo acepta comandos de sus propias pantallas: un sitio web abierto en el navegador no puede darle órdenes.</li>
   <li>La carpeta de origen nunca se modifica.</li>
   <li>La base del proyecto guarda el texto de las páginas. Si el acervo contiene datos personales (LGPD), proteja la carpeta de salida como protegería los propios documentos, también en Google Drive.</li>

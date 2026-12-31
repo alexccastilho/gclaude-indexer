@@ -38,7 +38,7 @@
 <ol>
   <li><strong>Saves your Claude subscription.</strong> Instead of sending the whole collection for Claude to read, you hand over just the index. Claude looks at the index, finds which document and which page matter, and opens only that.</li>
   <li><strong>Collections far larger than Claude can handle.</strong> Claude has a limit on how much text it considers at once. A compact index, split by group, fits within that limit even when the collection has thousands of pages.</li>
-  <li><strong>Confidentiality.</strong> Reading, text recognition (OCR) and classification happen on this machine. No document is sent to the internet during processing. The database lives in a folder of yours. If that folder is on Google Drive, you can use it from any computer. The optional components (old formats, audio and video, extra OCR languages) are downloaded once, on demand; see <a href="#formatos">Accepted formats and optional components</a>.</li>
+  <li><strong>Confidentiality.</strong> Reading, text recognition (OCR) and classification happen on this machine. No document is sent to the internet, unless you turn on a cloud engine in the project. The database lives in a folder of yours. If that folder is on Google Drive, you can use it from any computer. The optional components (old formats, audio and video, extra OCR languages) are downloaded once, on demand; see <a href="#formatos">Accepted formats and optional components</a>.</li>
   <li><strong>Updates without starting over.</strong> When you add, change or remove documents, the program redoes only what changed.</li>
   <li><strong>Personal or team use.</strong> It works for a single person or for a team sharing the same folder on Drive or on a file server.</li>
 </ol>
@@ -162,6 +162,7 @@
     <tr><td><strong>Automatic</strong> (recommended)</td><td>that of the engine it picks</td><td>that of the engine it picks</td><td>nothing</td><td>When in doubt. It uses the local model if the computer can handle it; otherwise, the rules.</td></tr>
     <tr><td><strong>Rules</strong></td><td>seconds</td><td>good on the item type, weak on date and author</td><td>nothing</td><td>Very large, standardized collections (official letters, orders), or to get a first result right now.</td></tr>
     <tr><td><strong>Local model (Ollama)</strong></td><td>from seconds to half a minute per window, depending on the graphics card</td><td>good on date and author; sometimes slices one item into two</td><td>Ollama installed; a graphics card helps a lot</td><td>The best balance: no internet and no use of your Claude subscription.</td></tr>
+    <tr><td><strong>Cloud (Colab, Kaggle, Gemini, OpenRouter, Nemotron)</strong></td><td>minutes, even without a graphics card</td><td>equal to or better than the local model</td><td>internet, your own key and your authorization in the project</td><td>A large collection on a weak computer, when the text may leave the machine. Keys, limits and scores are on the <a href="/cloud">Cloud</a> screen.</td></tr>
   </tbody>
 </table>
 </div>
@@ -398,7 +399,8 @@
 <section id="privacidade">
 <h2>25. Privacy and security</h2>
 <ul>
-  <li>Documents are read and classified <strong>only on this computer</strong>. The local engine talks only to the Ollama on this machine, never through the internet.</li>
+  <li>Documents are read and classified <strong>only on this computer</strong>, unless you choose a cloud engine. The local engine talks only to the Ollama on this machine, never through the internet.</li>
+  <li><strong>Cloud engines</strong> (off by default): the text of the pages goes to the chosen service, and only with the key entered and the authorization ticked in the project. Automatic mode never chooses the cloud. Kaggle allows only personal, non-commercial use. The free versions of Gemini and Nemotron may use the texts to improve their products: do not use them with confidential documents or personal data.</li>
   <li>The program only accepts commands from its own screens: a website open in the browser cannot give it orders.</li>
   <li>The source folder is never modified.</li>
   <li>The project database stores the text of the pages. If the collection contains personal data covered by data-protection law (e.g. Brazil's LGPD, GDPR), protect the output folder as you would protect the documents themselves, including on Google Drive.</li>

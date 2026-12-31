@@ -23,14 +23,14 @@ from typing import Protocol
 
 from .config import ProjectConfig
 from .db import BatchWriter
-from .engine_names import ENGINE_CLAUDE_CODE, ENGINE_LOCAL, ENGINE_RULES, ENGINE_STRUCTURED
+from .engine_names import ENGINE_CLAUDE_CODE, ENGINE_RULES, ENGINE_STRUCTURED, MODEL_ENGINES
 from .events import record_event
 from .file_status import MARK_WINDOW_DONE, WINDOW_DONE, WINDOW_PENDING
 from .file_types import is_whole_document_file
 from . import raw_items
 from .windows_prep import pages_for_group
 
-VALID_ENGINES = {ENGINE_RULES, ENGINE_LOCAL, ENGINE_CLAUDE_CODE, ENGINE_STRUCTURED}
+VALID_ENGINES = {ENGINE_RULES, ENGINE_CLAUDE_CODE, ENGINE_STRUCTURED} | MODEL_ENGINES
 VALID_CONFIDENCES = {"high", "medium", "low"}
 
 

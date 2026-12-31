@@ -27,13 +27,14 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
+from .. import remote_record
 from ..artifacts import write_machine_search_command
 from ..config import default_value
 from ..db import is_lock_error
 from ..error_texts import localize_error
 from ..staleness import record_loaded_source
 from . import (
-    auth, routes_auth, routes_instructions, routes_projects, routes_relocation, routes_result, routes_run, routes_sets,
+    auth, routes_auth, routes_cloud, routes_instructions, routes_projects, routes_relocation, routes_result, routes_run, routes_sets,
     routes_settings, routes_update, state,
 )
 from .project_access import (
@@ -43,15 +44,22 @@ from .project_access import (
     RelocationNeededError,
     TranslatedHTTPException,
 )
+from ..colab_api import delete_forgotten_machines
+from ..kaggle_api import delete_forgotten_runs
+from .background_runs import task_manager
 from .i18n import translate
 from .rendering import WEB_ROOT, _request_language, render, templates
 from .routes_relocation import _render_relocation
 from .state import _OPERATIONS_IN_PROGRESS, _SLOTS_LOCK, _release_all_projects
 
 
-SYSTEM_VERSION = "0.1.4"
+SYSTEM_VERSION = "0.2.0"
 # The About page shows it (`about.html`); the build reads the line above.
 templates.env.globals["system_version"] = SYSTEM_VERSION
+
+
+# Closing the program waits this long for a remote job to be deleted.
+REMOTE_CLEANUP_SECONDS = 45
 
 
 @asynccontextmanager
@@ -59,7 +67,14 @@ async def _lifespan(_app: FastAPI):
     # The search launcher of an output folder that came from another
     # computer calls this machine's own command; make sure it is there.
     write_machine_search_command()
+    # A Colab machine left on by a run that went down keeps spending units.
+    for clean in (delete_forgotten_machines, delete_forgotten_runs):
+        threading.Thread(target=clean, name="cloud-cleanup", daemon=True).start()
     yield
+    if remote_record.names(remote_record.COLAB) or remote_record.names(remote_record.KAGGLE):
+        # The steps are daemon threads: without this wait the machine would
+        # stay on until the next start.
+        task_manager.pause_all_and_wait(REMOTE_CLEANUP_SECONDS)
     _release_all_projects()
 
 
@@ -339,6 +354,7 @@ app.include_router(routes_instructions.router)
 app.include_router(routes_result.router)
 app.include_router(routes_sets.router)
 app.include_router(routes_settings.router)
+app.include_router(routes_cloud.router)
 
 
 def _validate_host(host: str) -> None:

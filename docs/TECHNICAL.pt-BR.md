@@ -162,7 +162,7 @@ A pasta do próprio projeto, se for sincronizada pelo Google Drive, nunca é toc
 
 ## As telas do programa
 
-A interface tem sete telas, mais **Manual** e **Sobre**:
+A interface tem oito telas, mais **Manual** e **Sobre**:
 
 1. **Projetos**: todos os projetos que este computador conhece, com data de criação e situação. É onde o programa abre.
    - **Catálogo compartilhado**: aponte-o para uma pasta dentro do Google Drive e todo computador conectado a esse Drive passa a ver, abrir, editar e excluir os mesmos projetos. Sem ele, a lista de projetos fica só nesta máquina, mesmo com os projetos sincronizados. Projetos guardados no disco local de outro computador aparecem marcados como fora de alcance.
@@ -174,6 +174,7 @@ A interface tem sete telas, mais **Manual** e **Sobre**:
 5. **Resultado**: a nota de qualidade, as pendências, uma prévia de cada arquivo gerado, o pacote para o Claude com o orçamento de tokens e a lista do que ficou de fora por tamanho, um botão para abrir a pasta de saída e **Liberar espaço**, que apaga os arquivos intermediários da pasta de trabalho local (PDFs com OCR e fatias de texto). O banco, os relatórios e os logs nunca são tocados por isso.
 6. **Buscar no acervo**: busca de texto completo nas páginas do projeto, com o trecho e a página de cada resultado. Uma caixa opcional consulta também o LexML do Senado (veja [Busca por tema e LexML](#busca-por-tema-e-lexml)).
 7. **Conjuntos**: vários acervos num único Claude Project (veja [Vários acervos num Project](#vários-acervos-num-project-conjuntos)).
+8. **Nuvem**: as chaves dos motores de nuvem, como conseguir cada uma e qual modelo escolher.
 
 O cabeçalho de toda tela tem um seletor de idioma, um seletor de tema (Estúdio, Estúdio escuro, Claro, Escuro, Sépia, Alto contraste, Aurora, Toga, Grafite, Oceano, Vidro, Vidro escuro, Apple e Apple escuro) e um seletor de layout (Área de trabalho, Padrão, Técnico, Editorial e Compacto). As escolhas ficam guardadas no seu navegador. O movimento entre as telas é desligado quando o Windows pede menos movimento.
 
@@ -253,7 +254,14 @@ A classificação (decidir o que cada página é, quem escreveu e quando) é a �
 |---|---|---|---|
 | `rules` | gratuito | não | nada: roda em qualquer máquina Windows |
 | `local` | gratuito | não | Ollama, instalado automaticamente; mais rápido com GPU, funciona sem uma |
+| `colab` | unidades do seu plano do Colab | sim, para uma máquina temporária na sua conta | plano pago do Colab e o seu arquivo de cliente do Google Cloud |
+| `kaggle` | grátis, cerca de 30 horas por semana | sim, para um caderno privado na sua conta | token do Kaggle e telefone confirmado; só uso pessoal e não comercial |
+| `gemini` | chave gratuita | sim, para o Google | chave do Google AI Studio |
+| `openrouter_free` | grátis, 50 pedidos por dia | sim, para o OpenRouter e quem hospeda o modelo | chave do OpenRouter |
+| `nvidia` | chave gratuita, só para teste | sim, para a NVIDIA | chave da NVIDIA |
 | `automatic` | | | escolhe `local` se o hardware aguentar, senão `rules` |
+
+**Motores de nuvem.** São cadastrados na tela **Nuvem**, que tem um guia passo a passo para cada chave. As chaves ficam cifradas pelo Windows (DPAPI) na pasta particular deste computador e nunca vão para o projeto nem para o Drive. Um projeto só usa a nuvem com a autorização marcada. Quando o serviço recusa, esgota a cota ou cai, a execução para, guarda o que foi lido e deixa o resto pendente; ela nunca cai no `rules`. No Colab, o programa cria a máquina, envia o texto das páginas pendentes e o próprio código de leitura, e apaga a máquina no fim, ao pausar e em caso de erro, com limite de 2 horas. Se o computador desligar no meio, a máquina é apagada na próxima abertura do programa. No Kaggle, ele cria um conjunto de dados e um caderno, os dois privados, e apaga ambos; as respostas só chegam quando o caderno termina, então pausar antes perde a leitura. A chave do Colab ou do Kaggle não pode ser removida enquanto houver algo do programa lá. O modelo local agora é escolhido pela placa: `ornith-1.5:9b` com 8 GB ou mais, `qwen3.5:4b` nas demais; um projeto salvo com outro modelo continua com ele.
 
 O `rules` é determinístico: procura marcadores conhecidos de tipo de documento, padrões de data e blocos de assinatura, sem nenhum modelo de aprendizado de máquina, então o resultado é reproduzível e não precisa de instalação. O `local` usa um modelo aberto servido pelo [Ollama](https://ollama.com) na sua própria máquina (`http://127.0.0.1:11434`, nunca um endereço remoto, nunca por proxy) e em geral dá resultados melhores que o `rules`, ao custo do espaço em disco, do download e (opcionalmente) da GPU listados em Requisitos. Com placa de vídeo, o motor local espera o Ollama voltar em vez de cair para as regras; sem placa, cai e volta ao modelo quando ele responder.
 

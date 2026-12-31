@@ -4,11 +4,11 @@
 
 [![Checks](https://github.com/alexccastilho/gclaude-indexer/actions/workflows/checks.yml/badge.svg)](https://github.com/alexccastilho/gclaude-indexer/actions/workflows/checks.yml) [![CodeQL](https://github.com/alexccastilho/gclaude-indexer/actions/workflows/codeql.yml/badge.svg)](https://github.com/alexccastilho/gclaude-indexer/actions/workflows/codeql.yml)
 
-GClaude Indexer reads a folder full of documents on your Windows PC (PDFs, scans, Word, Excel, e-mails) and builds a small index of everything in it: what each item is, its date, who it is from and which page it is on. You give Claude only that index. Nothing leaves your computer while the collection is read.
+GClaude Indexer reads a folder full of documents on your Windows PC (PDFs, scans, Word, Excel, e-mails) and builds a small index of everything in it: what each item is, its date, who it is from and which page it is on. You give Claude only that index. The reading happens on your computer and nothing leaves it, unless you turn on one of the cloud engines, which are optional.
 
 ![GClaude Indexer in use](docs/media/demo-en.gif)
 
-*A short tour of the Workspace layout: the projects in the side bar, the tabs of a project, the command palette (Ctrl+K) taking you to the search, and the dark Studio theme.*
+*A short tour: a new project, the steps running, the result, the command palette (Ctrl+K) taking you to the search, the Cloud screen and the dark Studio theme.*
 
 ## Three people who use it
 
@@ -55,6 +55,10 @@ And a `.zip` package with the index files, measured before you download: the pro
 
 *Sets: several collections in a single Claude Project.*
 
+![Cloud screen](docs/media/cloud-en.png)
+
+*Cloud, optional: the scores of each model, the step-by-step guide to get each key and a test of the key when you save it.*
+
 ![Manual screen](docs/media/manual-en.png)
 
 *Manual: every screen and every option explained inside the program.*
@@ -75,9 +79,9 @@ The language of each document is detected one by one, whatever it is, and the ty
 - A graphics card with 6 GB or more makes the local model much faster. Without a card, it runs slowly in ordinary memory, and the rules engine does the job in seconds.
 - The minimum and the recommended computer, item by item, are in [Minimum and recommended hardware](docs/TECHNICAL.md#minimum-and-recommended-hardware).
 
-The program classifies the items in two ways. The rules engine recognizes each item by patterns in the text, such as the titles of the items, and finishes in seconds. The local model is an artificial intelligence program that reads each passage, gets the date and the author right more often, and takes longer. The default option, Automatic, uses the local model when the computer can handle it and the rules when it cannot.
+The program classifies the items in three ways. The rules engine recognizes each item by patterns in the text, such as the titles of the items, and finishes in seconds. The local model is an artificial intelligence program that reads each passage, gets the date and the author right more often, and takes longer. The cloud engine uses a larger model on another computer (Google Colab, Kaggle, Gemini, OpenRouter or NVIDIA), with your own key: it is meant for large collections and for computers without a graphics card, when the text may leave the machine. The default option, Automatic, uses the local model when the computer can handle it and the rules when it cannot; it never chooses the cloud.
 
-To install, download `GClaude-Indexer-Setup-0.1.4.exe` from the [latest release](https://github.com/alexccastilho/gclaude-indexer/releases/latest) and double-click it. Windows will show a SmartScreen warning, because the installer has no paid digital signature: click "More info" and then "Run anyway". On the Dependencies page, the installer lists what it will download and install alongside; leave everything checked. The largest items are the two local models (fastest and best quality), about 10 GB together, downloaded once only. The CPU temperature reader item asks for Windows administrator permission; you can accept. When it finishes, the program opens a page in your browser, at `http://127.0.0.1:8000`, and the desktop shortcut does the same the next times. To update, install the new version on top; your projects stay where they are. To uninstall, use Settings > Apps: it asks what to remove and never deletes your projects.
+To install, download `GClaude-Indexer-Setup-0.2.0.exe` from the [latest release](https://github.com/alexccastilho/gclaude-indexer/releases/latest) and double-click it. Windows will show a SmartScreen warning, because the installer has no paid digital signature: click "More info" and then "Run anyway". On the Dependencies page, the installer lists what it will download and install alongside; leave everything checked. The largest items are the two local models (fastest and best quality), about 10 GB together, downloaded once only. The CPU temperature reader item asks for Windows administrator permission; you can accept. When it finishes, the program opens a page in your browser, at `http://127.0.0.1:8000`, and the desktop shortcut does the same the next times. To update, install the new version on top; your projects stay where they are. To uninstall, use Settings > Apps: it asks what to remove and never deletes your projects.
 
 Whoever cannot install programs on the machine, or wants to run from the source code, has the full path in [docs/TECHNICAL.md](docs/TECHNICAL.md).
 
@@ -101,7 +105,8 @@ What that means in practice: every page of the collection is in the index, even 
 
 ## Privacy
 
-- The documents are read, go through OCR and are classified only on your computer. During processing, no document, page or file name is sent over the network. The local model talks only to the Ollama on the same machine.
+- Unless you turn on a cloud engine, the documents are read, go through OCR and are classified only on your computer, and no document, page or file name is sent over the network. The local model talks only to the Ollama on the same machine.
+- The cloud engines (Google Colab, Kaggle, Gemini, OpenRouter and Nemotron) are optional and off by default. With one of them, the text of the project's pages is sent to the service you chose, with your own key, and only after you tick the authorization in that project. Automatic mode never chooses the cloud. Kaggle allows only personal, non-commercial use. The free versions of Gemini and Nemotron may use the texts to improve their products, so they are not for confidential documents or personal data. The scores of each model are in [docs/QUALITY.md](docs/QUALITY.md).
 - The language of each document is detected on your computer. When a document needs an OCR language or script model this computer does not have yet, the program downloads only that model, on demand, from a pinned list with the SHA-256 of every file (a file that does not match is refused); the request carries the name of the model, never document content. Without internet, the document is read with what is already here and redone once the model arrives. The same goes for the other optional components (LibreOffice for old formats, FFmpeg and whisper.cpp for audio and video): they come only from a pinned list with SHA-256, and a document that needs one that is missing is skipped with the reason.
 - The program listens only on your own machine (`127.0.0.1`) and accepts requests only from its own screens: a website open in the browser cannot give it orders.
 - The source folder is never changed. Everything the program produces goes to the output folder.

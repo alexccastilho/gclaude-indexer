@@ -1,0 +1,13 @@
+<p>O Google não dá uma chave pronta para o Colab. Você cria, uma vez só, uma "identidade" sua no Google Cloud. Leva uns 10 minutos e não pede cartão.</p>
+<ol>
+  <li><strong>Crie um projeto:</strong> abra <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener noreferrer">console.cloud.google.com/projectcreate</a>, com a mesma conta Google do Colab, dê um nome e clique em Criar. Se o Google oferecer teste gratuito com cartão, ignore.</li>
+  <li><strong>Ative a API:</strong> abra <a href="https://console.cloud.google.com/apis/library/colaboratory.googleapis.com" target="_blank" rel="noopener noreferrer">a página da API do Colab</a>, confira o projeto no alto e clique em Ativar.</li>
+  <li><strong>Configure o acesso:</strong> abra <a href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noopener noreferrer">Google Auth Platform, Público-alvo</a>, escolha <em>Externo</em>, preencha o nome do app e o seu e-mail e, em <em>Usuários de teste</em>, acrescente o seu próprio e-mail.</li>
+  <li><strong>Baixe o arquivo:</strong> em <a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener noreferrer">Clientes</a>, clique em Criar cliente, tipo <em>App para computador</em>, e baixe o JSON.</li>
+  <li><strong>Entregue ao programa:</strong> escolha o arquivo no campo acima e clique em <strong>Salvar o arquivo</strong>.</li>
+  <li><strong>Conecte:</strong> clique em <strong>Conectar a conta Google</strong> e depois em Permitir. O aviso de "app não verificado" é esperado: o app é o seu.</li>
+</ol>
+<p><strong>Custo:</strong> as unidades de computação do seu plano do Colab (<a href="https://colab.research.google.com/signup" target="_blank" rel="noopener noreferrer">planos</a>). A conta precisa ter unidades para usar A100, L4 ou G4. O programa nunca compra unidades. Nos nossos testes, mil páginas gastaram de 1 a 1,6 unidade; o preparo da máquina gasta cerca de 0,8 na A100, mesmo num acervo pequeno.</p>
+<p><strong>Proteções:</strong> a máquina é apagada no fim, ao pausar e em caso de erro; há um limite de 2 horas; e, se o computador desligar no meio, o programa a apaga na próxima abertura. Até lá ela pode continuar gastando.</p>
+<p><strong>O acesso vence:</strong> enquanto o seu app estiver "em teste" no Google, ele costuma valer 7 dias. Depois, clique de novo em Conectar.</p>
+<p class="manual-tip"><strong>Atenção:</strong> a API do Colab é uma versão beta e o Google pode mudá-la ou não liberá-la em alguma conta. O texto fica numa máquina temporária da sua conta; confira se as regras do seu trabalho permitem.</p>

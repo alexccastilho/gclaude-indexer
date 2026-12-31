@@ -2,6 +2,17 @@
 
 Todas as mudanças relevantes deste projeto estão neste arquivo. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o projeto adota o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [0.2.0] - 2026-12-31
+
+### Adicionado
+
+- **Motores de nuvem, opcionais e desligados de fábrica.** Google Colab (Ornith 9B, Muse 30B ou Ornith 35B em A100, L4 ou G4), Kaggle (experimental, ainda sem medição; os mesmos modelos, cerca de 30 horas grátis por semana, só para uso pessoal), Gemini com a chave gratuita do AI Studio, o GLM 5.3 gratuito do OpenRouter e Nemotron 3 Ultra com chave da NVIDIA. Servem para acervos grandes e para computadores sem placa de vídeo. O modo automático nunca os escolhe, e cada projeto precisa da sua própria autorização.
+- **Tela Nuvem**, com o guia passo a passo para conseguir cada chave, o teste da chave ao salvar e a tabela de notas.
+
+### Alterado
+
+- **O modelo local é escolhido pela placa de vídeo**: `ornith-1.5:9b` com 8 GB ou mais, `qwen3.5:4b` nas demais. O formulário não oferece mais outros modelos; um projeto salvo com um deles continua com ele.
+
 ## [0.1.4] - 2026-12-18
 
 ### Corrigido

@@ -32,7 +32,8 @@ from functools import cache
 from pathlib import Path
 
 from .parallelism import MODES as PARALLELISM_MODES
-from .engine_names import ENGINE_AUTOMATIC, ENGINE_LOCAL, ENGINE_RULES
+from .cloud_models import AUTOMATIC, CARD_A100, CLOUD_MODELS, COLAB_CARDS, cloud_model, fits_card
+from .engine_names import CLOUD_ENGINES, ENGINE_AUTOMATIC, ENGINE_COLAB, ENGINE_LOCAL, ENGINE_RULES
 from .file_types import valid_categories
 from .i18n import translate, DEFAULT_LANGUAGE
 
@@ -40,7 +41,7 @@ COLLECTION_TYPES = {"processo", "biblioteca"}
 GROUP_MODES = {"subfolder", "name_pattern", "all_together"}
 # "claude_code" (manual) is no longer an engine: `project.load_project`
 # converts a project saved with it to "automatic" before validating.
-CLASSIFICATION_ENGINES = {ENGINE_AUTOMATIC, ENGINE_RULES, ENGINE_LOCAL}
+CLASSIFICATION_ENGINES = {ENGINE_AUTOMATIC, ENGINE_RULES, ENGINE_LOCAL, *CLOUD_ENGINES}
 
 _log = logging.getLogger(__name__)
 # Unknown fields already warned about in this process: `load_project` runs
@@ -59,14 +60,17 @@ PROCESSING_MODES = {"automatic", "gpu", "cpu"}
 EXTRA_RULES_MAX_LENGTH = 4000
 
 # Fields of the New project form, in the order the POST is read.
+# The local model is the card's (`local_models.recommended_local_model`); a
+# saved project that names another one keeps it.
 # Windows, overlap, characters per page and OCR language are not here:
 # `auto_settings.py` decides after the scan. The extra rules have their own
 # screen (Instructions) and the package and timeline limits have no screen.
 # They are left out on purpose, so that a forged POST with them is ignored.
 FORM_FIELDS = (
     "name", "subject", "source_folder", "output_folder", "collection_type", "group_mode",
-    "group_pattern", "classification_engine", "local_model", "processing_mode",
+    "group_pattern", "classification_engine", "processing_mode",
     "parallelism", "role_instructions", "existing_instructions", "extensions",
+    "cloud_model", "colab_card", "cloud_consent",
 )
 
 
@@ -116,6 +120,11 @@ class ProjectConfig:
     ocr_language: str = "por"
     classification_engine: str = ENGINE_AUTOMATIC
     local_model: str = "automatic"
+    # Cloud engines only (`engine_cloud`): the model, the Colab card and the
+    # person's agreement to send this project's text out of the computer.
+    cloud_model: str = AUTOMATIC
+    colab_card: str = CARD_A100
+    cloud_consent: bool = False
     processing_mode: str = "automatic"
     parallelism: str = "automatic"
     role_instructions: str = ""
@@ -135,6 +144,35 @@ class ProjectConfig:
     # On in every project, new or old.
     reading_parts: bool = True
     reading_part_chars: int = 100_000
+
+
+def _cloud_errors(config: ProjectConfig, *, check_source: bool) -> list[ConfigErrorMessage]:
+    """The choices of a cloud engine, checked on creation only. A saved
+    project always opens, even after a model leaves the list: the run falls
+    back to the engine's first model (`cloud_models.cloud_model`) and refuses
+    without the agreement (`engine_cloud`)."""
+    errors: list[ConfigErrorMessage] = []
+    if not check_source:
+        return errors
+    engine = config.classification_engine
+    if config.cloud_model not in (AUTOMATIC, *CLOUD_MODELS[engine]):
+        errors.append(ConfigErrorMessage(
+            "config_error.cloud_model_invalid",
+            {"value": config.cloud_model, "options": ", ".join(CLOUD_MODELS[engine])},
+        ))
+    elif engine == ENGINE_COLAB:
+        model = cloud_model(engine, config.cloud_model)
+        if config.colab_card not in COLAB_CARDS:
+            errors.append(ConfigErrorMessage(
+                "config_error.colab_card_invalid", {"value": config.colab_card, "options": ", ".join(COLAB_CARDS)},
+            ))
+        elif not fits_card(config.colab_card, model):
+            errors.append(ConfigErrorMessage(
+                "config_error.colab_does_not_fit", {"model": model, "card": config.colab_card},
+            ))
+    if not config.cloud_consent:
+        errors.append(ConfigErrorMessage("config_error.cloud_consent_required"))
+    return errors
 
 
 def _validate(config: ProjectConfig, *, check_source: bool) -> list[ConfigErrorMessage]:
@@ -228,6 +266,8 @@ def _validate(config: ProjectConfig, *, check_source: bool) -> list[ConfigErrorM
     if config.timeline_split_items <= 0:
         errors.append(ConfigErrorMessage("config_error.timeline_split_items_positive"))
 
+    if config.classification_engine in CLOUD_ENGINES:
+        errors += _cloud_errors(config, check_source=check_source)
     if config.classification_engine not in CLASSIFICATION_ENGINES:
         errors.append(
             ConfigErrorMessage(

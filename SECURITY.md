@@ -74,6 +74,25 @@ Without internet, or when a download is refused, the program keeps working:
 documents that need a missing component are skipped with a clear reason, are
 not marked as failed, and go back to the queue the next time the step runs.
 
+## Cloud engines
+
+Off by default. The user can choose, per project, to have the classification
+done by Google Colab, Kaggle, Gemini, OpenRouter or NVIDIA. Only then does the
+text of the project's pages leave the machine:
+
+- Two conditions before anything is sent: the authorization ticked in that
+  project and the user's own key entered on this computer. Automatic mode
+  never chooses a cloud engine.
+- Keys are encrypted by Windows (DPAPI, current user) in
+  `%LOCALAPPDATA%\GClaudeIndexer\cloud`. They never go to the project, to
+  Google Drive, to an address or to the log. Any program running as the same
+  Windows user can decrypt them, as with any DPAPI secret.
+- Requests go only over HTTPS to the chosen provider. On Colab and Kaggle the
+  program creates a temporary machine, or a private notebook and dataset, in
+  the user's own account and deletes them at the end.
+- Each provider's terms apply to the text sent. The free versions of Gemini
+  and Nemotron may use it to improve their products.
+
 ## Licences and patents
 
 - **LGPL and MPL components.** FFmpeg (LGPL-2.1 or later), `libpff-python`
@@ -96,7 +115,7 @@ not marked as failed, and go back to the queue the next time the step runs.
 ## What's in scope
 
 GClaude Indexer is a local, single-user Windows application: it reads and
-classifies everything on the machine, and its only network traffic is the one
+classifies everything on the machine unless a cloud engine is turned on, and its only network traffic is the one
 described in this file. The web interface only listens on `127.0.0.1` and has no
 authentication, by design (see `docs/SPECIFICATION.md`, section 7). Reports
 about things like:
@@ -105,8 +124,8 @@ about things like:
 - SQL injection,
 - unsafe deserialization (`pickle`, `eval`, `exec` over untrusted data),
 - a way for the server to become reachable from outside `127.0.0.1`,
-- or a way for the program to send data off the machine. The only outbound
-  call is the LexML search (on the screen, only with its box checked; in
+- or a way for the program to send data off the machine without the user's
+  choice. With no cloud engine turned on, the only outbound call is the LexML search (on the screen, only with its box checked; in
   `buscar.bat`, also when no act in the collection cites the term), which
   sends the typed term and nothing else; the other outbound requests are
   the on-demand component downloads described above (OCR language and
@@ -114,6 +133,9 @@ about things like:
   only from the pinned manifests in `gclaude_indexer/manifests/` and refused
   unless the SHA-256 matches, carrying the component's name and no document
   content; anything beyond that is in scope,
+- a cloud engine that sends text without the project's authorization, a key
+  that ends up in a log, a project or an address, or a cloud answer that makes
+  the program write outside the project,
 - a way for a document to make LibreOffice, FFmpeg or the Outlook reader do
   something on the machine (run a macro, follow a link, read a path outside
   the document) despite the limits described above,
