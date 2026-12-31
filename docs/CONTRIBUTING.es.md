@@ -10,10 +10,11 @@ GClaude Indexer funciona **solo en Windows**. No es una laguna de portabilidad q
 
 ## No necesita Claude Code
 
-El nombre del proyecto menciona a Claude, pero **Claude Code es opcional**, tanto para usar el programa como para contribuir. La clasificación de las piezas la hace uno de dos motores intercambiables (más un modo `automatic`, que elige entre ellos según el hardware de la máquina):
+El nombre del proyecto menciona a Claude, pero **Claude Code es opcional**, tanto para usar el programa como para contribuir. La clasificación de las piezas la hace uno de los motores intercambiables (más un modo `automatic`, que elige entre los dos primeros según el hardware de la máquina):
 
 - `rules`: determinista, no exige ninguna herramienta externa.
 - `local`: usa un modelo de Ollama que corre localmente.
+- los motores de nube (`colab`, `kaggle`, `gemini`, `openrouter_free`, `nvidia`): opcionales, apagados de fábrica, con la clave del propio usuario.
 
 Los motores `rules` y `local` bastan para ejecutar el flujo completo y trabajar en casi todo este repositorio. El programa nunca llama a Claude Code: `gclaude_indexer/claude_package.py` solo arma el `.zip` de un Project de Claude. No hace falta tener Claude Code instalado para trabajar en nada de esto ni para ejecutar las pruebas.
 
@@ -72,7 +73,7 @@ Un comentario que explica una decisión no obvia dice qué se midió, dónde y c
 
 ### Sin red, salvo lo que se lista aquí
 
-Ninguna llamada de red en tiempo de ejecución, salvo a `http://127.0.0.1:11434` (el Ollama local, siempre loopback, nunca configurable hacia un servidor remoto) y el servicio de búsqueda de LexML (en la pantalla, solo con la casilla marcada; en `buscar.bat`, también cuando ninguna norma del acervo cita el término), que envía solo el término escrito y nunca nada del acervo. La única otra excepción son las descargas de componentes bajo demanda (`gclaude_indexer/components.py`: LibreOffice, FFmpeg, whisper.cpp y sus modelos, idiomas del OCR): solo desde un manifiesto en `gclaude_indexer/manifests/` que fija la URL, el tamaño y el SHA-256 de cada archivo, por HTTPS (redirecciones incluidas), llevando el nombre del componente y nunca nada del acervo. Un componente nuevo entra en el manifiesto, nunca en una URL escrita en el código, y un documento que necesita un componente ausente se omite con el motivo, nunca se marca como fallido. La suite de pruebas reemplaza `components._open_url`, así que ninguna prueba toca la red. No agregue dependencias que necesiten red para funcionar. El prompt del clasificador, el vocabulario de las reglas y el lector del Planalto son perillas de comportamiento: cambiarlos exige una nueva medición contra `demo/gabarito.csv` y la actualización de `docs/QUALITY.md`.
+Ninguna llamada de red en tiempo de ejecución, salvo a `http://127.0.0.1:11434` (el Ollama local, siempre loopback, nunca configurable hacia un servidor remoto) y el servicio de búsqueda de LexML (en la pantalla, solo con la casilla marcada; en `buscar.bat`, también cuando ninguna norma del acervo cita el término), que envía solo el término escrito y nunca nada del acervo. Los motores de nube son la excepción deliberada: envían el texto de las páginas, solo por HTTPS, solo con la autorización marcada en el proyecto y la clave del usuario en la máquina, y `automatic` nunca los elige. La única otra excepción son las descargas de componentes bajo demanda (`gclaude_indexer/components.py`: LibreOffice, FFmpeg, whisper.cpp y sus modelos, idiomas del OCR): solo desde un manifiesto en `gclaude_indexer/manifests/` que fija la URL, el tamaño y el SHA-256 de cada archivo, por HTTPS (redirecciones incluidas), llevando el nombre del componente y nunca nada del acervo. Un componente nuevo entra en el manifiesto, nunca en una URL escrita en el código, y un documento que necesita un componente ausente se omite con el motivo, nunca se marca como fallido. La suite de pruebas reemplaza `components._open_url`, así que ninguna prueba toca la red. No agregue dependencias que necesiten red para funcionar. El prompt del clasificador, el vocabulario de las reglas y el lector del Planalto son perillas de comportamiento: cambiarlos exige una nueva medición contra `demo/gabarito.csv` y la actualización de `docs/QUALITY.md`.
 
 ### La documentación se lee como escrita por una persona
 

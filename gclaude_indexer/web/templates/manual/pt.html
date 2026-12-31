@@ -38,7 +38,7 @@
 <ol>
   <li><strong>Economia da sua assinatura do Claude.</strong> Em vez de enviar o acervo inteiro para o Claude ler, você entrega só o índice. O Claude consulta o índice, descobre qual documento e qual página interessam, e abre só aquilo.</li>
   <li><strong>Acervos muito maiores do que o Claude aguenta.</strong> O Claude tem um limite de quanto texto considera de uma vez. Um índice compacto, dividido por grupo, cabe nesse limite mesmo quando o acervo tem milhares de páginas.</li>
-  <li><strong>Sigilo.</strong> Leitura, reconhecimento de texto (OCR) e classificação acontecem nesta máquina. Nenhum documento é enviado para a internet durante o processamento. A base fica numa pasta sua. Se essa pasta estiver no Google Drive, você a usa de qualquer computador. Os componentes opcionais (formatos antigos, áudio e vídeo, idiomas extras do OCR) são baixados uma vez, sob demanda; veja <a href="#formatos">Formatos aceitos e componentes opcionais</a>.</li>
+  <li><strong>Sigilo.</strong> Leitura, reconhecimento de texto (OCR) e classificação acontecem nesta máquina. Nenhum documento é enviado para a internet, a não ser que você ligue um motor de nuvem no projeto. A base fica numa pasta sua. Se essa pasta estiver no Google Drive, você a usa de qualquer computador. Os componentes opcionais (formatos antigos, áudio e vídeo, idiomas extras do OCR) são baixados uma vez, sob demanda; veja <a href="#formatos">Formatos aceitos e componentes opcionais</a>.</li>
   <li><strong>Atualização sem recomeçar.</strong> Quando você acrescenta, altera ou remove documentos, o programa refaz só o que mudou.</li>
   <li><strong>Uso pessoal ou em equipe.</strong> Funciona para uma pessoa só ou para uma equipe que compartilha a mesma pasta no Drive ou num servidor de arquivos.</li>
 </ol>
@@ -162,6 +162,7 @@
     <tr><td><strong>Automático</strong> (recomendado)</td><td>a do motor que ele escolher</td><td>a do motor que ele escolher</td><td>nada</td><td>Na dúvida. Usa o modelo local se o computador aguentar; senão, as regras.</td></tr>
     <tr><td><strong>Regras</strong></td><td>segundos</td><td>boa no tipo da peça, fraca na data e no autor</td><td>nada</td><td>Acervos muito grandes e padronizados (ofícios, despachos), ou para ter um primeiro resultado agora.</td></tr>
     <tr><td><strong>Modelo local (Ollama)</strong></td><td>de segundos a meio minuto por janela, conforme a placa de vídeo</td><td>boa na data e no autor; às vezes fatia uma peça em duas</td><td>Ollama instalado; placa de vídeo ajuda muito</td><td>O melhor equilíbrio: sem internet e sem gastar a assinatura do Claude.</td></tr>
+    <tr><td><strong>Nuvem (Colab, Kaggle, Gemini, OpenRouter, Nemotron)</strong></td><td>minutos, mesmo sem placa de vídeo</td><td>igual ou melhor que a do modelo local</td><td>internet, a sua chave e a sua autorização no projeto</td><td>Acervo grande em computador fraco, quando o texto puder sair da máquina. Chaves, limites e notas estão na tela <a href="/cloud">Nuvem</a>.</td></tr>
   </tbody>
 </table>
 </div>
@@ -398,7 +399,8 @@
 <section id="privacidade">
 <h2>25. Privacidade e segurança</h2>
 <ul>
-  <li>Os documentos são lidos e classificados <strong>só neste computador</strong>. O motor local conversa apenas com o Ollama desta máquina, nunca pela internet.</li>
+  <li>Os documentos são lidos e classificados <strong>só neste computador</strong>, a não ser que você escolha um motor de nuvem. O motor local conversa apenas com o Ollama desta máquina, nunca pela internet.</li>
+  <li><strong>Motores de nuvem</strong> (desligados de fábrica): o texto das páginas vai ao serviço escolhido, e só com a chave cadastrada e a autorização marcada no projeto. O modo automático nunca escolhe a nuvem. O Kaggle só permite uso pessoal e não comercial. As versões gratuitas do Gemini e do Nemotron podem usar os textos para melhorar os produtos delas: não as use com documentos sigilosos nem com dados pessoais.</li>
   <li>O programa só aceita comandos das próprias telas: um site aberto no navegador não consegue mandar ordens a ele.</li>
   <li>A pasta de origem nunca é modificada.</li>
   <li>O banco do projeto guarda o texto das páginas. Se o acervo tiver dados pessoais (LGPD), proteja a pasta de saída como protegeria os próprios documentos, inclusive no Google Drive.</li>

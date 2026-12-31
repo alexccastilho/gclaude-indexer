@@ -10,10 +10,11 @@ O GClaude Indexer roda **só no Windows**. Não é uma lacuna de portabilidade a
 
 ## Você não precisa do Claude Code
 
-O nome do projeto menciona o Claude, mas **o Claude Code é opcional**, tanto para usar o programa quanto para contribuir. A classificação das peças é feita por um de dois motores intercambiáveis (mais um modo `automatic`, que escolhe entre eles pelo hardware da máquina):
+O nome do projeto menciona o Claude, mas **o Claude Code é opcional**, tanto para usar o programa quanto para contribuir. A classificação das peças é feita por um dos motores intercambiáveis (mais um modo `automatic`, que escolhe entre os dois primeiros pelo hardware da máquina):
 
 - `rules`: determinístico, não exige nenhuma ferramenta externa.
 - `local`: usa um modelo do Ollama rodando localmente.
+- os motores de nuvem (`colab`, `kaggle`, `gemini`, `openrouter_free`, `nvidia`): opcionais, desligados de fábrica, com a chave do próprio usuário.
 
 Os motores `rules` e `local` bastam para rodar o fluxo inteiro e trabalhar em quase tudo deste repositório. O programa nunca chama o Claude Code: `gclaude_indexer/claude_package.py` só monta o `.zip` de um Project do Claude. Não é preciso ter o Claude Code instalado para trabalhar em nada disso nem para rodar os testes.
 
@@ -73,7 +74,7 @@ Um comentário que explica uma decisão não óbvia diz o que foi medido, onde e
 
 ### Sem rede, exceto o que está listado aqui
 
-Nenhuma chamada de rede em tempo de execução, exceto para `http://127.0.0.1:11434` (o Ollama local, sempre loopback, nunca configurável para um servidor remoto) e o serviço de busca do LexML (na tela, só com a caixa marcada; no `buscar.bat`, também quando nenhuma norma do acervo cita o termo), que envia só o termo digitado e nunca nada do acervo. A única outra exceção são os downloads de componentes sob demanda (`gclaude_indexer/components.py`: LibreOffice, FFmpeg, whisper.cpp e seus modelos, idiomas do OCR): só de um manifesto em `gclaude_indexer/manifests/` que fixa a URL, o tamanho e o SHA-256 de cada arquivo, por HTTPS (redirecionamentos inclusive), levando o nome do componente e nunca nada do acervo. Um componente novo entra no manifesto, nunca numa URL escrita no código, e um documento que precisa de um componente ausente é pulado com o motivo, nunca marcado como falha. A suíte de testes substitui `components._open_url`, então nenhum teste toca a rede. Não acrescente dependência que precise de rede para funcionar. O prompt do classificador, o vocabulário das regras e o leitor do Planalto são botões de comportamento: mudanças neles exigem uma nova medição contra `demo/gabarito.csv` e a atualização de `docs/QUALITY.md`.
+Nenhuma chamada de rede em tempo de execução, exceto para `http://127.0.0.1:11434` (o Ollama local, sempre loopback, nunca configurável para um servidor remoto) e o serviço de busca do LexML (na tela, só com a caixa marcada; no `buscar.bat`, também quando nenhuma norma do acervo cita o termo), que envia só o termo digitado e nunca nada do acervo. Os motores de nuvem são a exceção deliberada: enviam o texto das páginas, só por HTTPS, só com a autorização marcada no projeto e a chave do usuário na máquina, e o `automatic` nunca os escolhe. A única outra exceção são os downloads de componentes sob demanda (`gclaude_indexer/components.py`: LibreOffice, FFmpeg, whisper.cpp e seus modelos, idiomas do OCR): só de um manifesto em `gclaude_indexer/manifests/` que fixa a URL, o tamanho e o SHA-256 de cada arquivo, por HTTPS (redirecionamentos inclusive), levando o nome do componente e nunca nada do acervo. Um componente novo entra no manifesto, nunca numa URL escrita no código, e um documento que precisa de um componente ausente é pulado com o motivo, nunca marcado como falha. A suíte de testes substitui `components._open_url`, então nenhum teste toca a rede. Não acrescente dependência que precise de rede para funcionar. O prompt do classificador, o vocabulário das regras e o leitor do Planalto são botões de comportamento: mudanças neles exigem uma nova medição contra `demo/gabarito.csv` e a atualização de `docs/QUALITY.md`.
 
 ### A documentação se lê como escrita por uma pessoa
 

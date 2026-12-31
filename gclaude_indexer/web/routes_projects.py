@@ -30,8 +30,9 @@ from ..project import describe_project, create_project
 from ..file_types import CATEGORY_ALL, EXTENSION_CATEGORIES, MEDIA_CATEGORY, categories_by_family, normalize_categories
 from .step_state import project_status
 from .i18n import translate
-from ..local_models import LOCAL_MODEL_PROFILES, default_local_profile
-from ..engine_names import ENGINE_AUTOMATIC, ENGINE_LOCAL, ENGINE_RULES
+from ..local_models import recommended_local_model
+from ..cloud_models import CLOUD_MODELS, COLAB_CARDS
+from ..engine_names import CLOUD_ENGINES, ENGINE_AUTOMATIC, ENGINE_LOCAL, ENGINE_RULES
 from ..ollama_models import list_installed_models
 from .folder_picker import choose_folder
 from .operations import _operation_busy_response, _step_busy_response
@@ -49,7 +50,9 @@ router = APIRouter()
 # (config.py) is a set and has no stable order — it stays the source of
 # truth for validation, never for presentation. A test guarantees the two
 # sets match.
-CLASSIFICATION_ENGINES_ORDER: tuple[str, ...] = (ENGINE_AUTOMATIC, ENGINE_RULES, ENGINE_LOCAL)
+CLASSIFICATION_ENGINES_ORDER: tuple[str, ...] = (
+    ENGINE_AUTOMATIC, ENGINE_RULES, ENGINE_LOCAL, *CLOUD_ENGINES,
+)
 
 
 def _config_to_form(data: dict | None = None) -> dict:
@@ -60,14 +63,6 @@ def _config_to_form(data: dict | None = None) -> dict:
     base = {name: "" for name in FORM_FIELDS} | defaults()
     if data:
         base.update(data)
-    # "automatic" is the dataclass default, not the name of an installed
-    # model — without this, no <option> of the <select> ends up `selected`
-    # and the browser picks the first one. Resolved *after* `update(data)`
-    # so an explicit user choice (a real model name, coming from the
-    # <select>) always wins; only the "automatic" sentinel (from the
-    # default, or resubmitted as-is) falls back to the default.
-    if base.get("local_model") in ("", "automatic"):
-        base["local_model"] = default_local_profile()
     return base
 
 
@@ -172,8 +167,9 @@ def _new_project_context(values: dict, errors: list | None = None, **extra) -> d
         "media_extensions": sorted(EXTENSION_CATEGORIES[MEDIA_CATEGORY]),
         "engines": CLASSIFICATION_ENGINES_ORDER,
         "local_models": list_installed_models(),
-        "default_local_model": default_local_profile(),
-        "local_model_profiles": LOCAL_MODEL_PROFILES,
+        "local_model_of_card": recommended_local_model(),
+        "cloud_models": {engine: CLOUD_MODELS[engine] for engine in CLOUD_ENGINES},
+        "colab_cards": COLAB_CARDS,
         "errors": errors if errors is not None else [],
         **extra,
     }

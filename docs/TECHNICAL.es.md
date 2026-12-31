@@ -162,7 +162,7 @@ La carpeta del propio proyecto, si está sincronizada por Google Drive, nunca se
 
 ## Las pantallas del programa
 
-La interfaz tiene siete pantallas, más **Manual** y **Acerca de**:
+La interfaz tiene ocho pantallas, más **Manual** y **Acerca de**:
 
 1. **Proyectos**: todos los proyectos que esta computadora conoce, con fecha de creación y estado. Es donde el programa abre.
    - **Catálogo compartido**: apúntelo a una carpeta dentro de Google Drive y toda computadora conectada a ese Drive pasa a ver, abrir, editar y borrar los mismos proyectos. Sin él, la lista de proyectos queda solo en esta máquina, aunque los proyectos estén sincronizados. Los proyectos guardados en el disco local de otra computadora aparecen marcados como fuera de alcance.
@@ -174,6 +174,7 @@ La interfaz tiene siete pantallas, más **Manual** y **Acerca de**:
 5. **Resultado**: la nota de calidad, los pendientes, una vista previa de cada archivo generado, el paquete para Claude con el presupuesto de tokens y la lista de lo que quedó fuera por tamaño, un botón para abrir la carpeta de salida y **Liberar espacio**, que borra los archivos intermedios de la carpeta de trabajo local (PDF con OCR y trozos de texto). La base, los informes y los registros nunca se tocan con eso.
 6. **Buscar en el acervo**: búsqueda de texto completo en las páginas del proyecto, con el fragmento y la página de cada resultado. Una casilla opcional consulta también el LexML del Senado (vea [Búsqueda por tema y LexML](#búsqueda-por-tema-y-lexml)).
 7. **Conjuntos**: varios acervos en un único Claude Project (vea [Varios acervos en un Project](#varios-acervos-en-un-project-conjuntos)).
+8. **Nube**: las claves de los motores de nube, cómo conseguir cada una y qué modelo elegir.
 
 El encabezado de toda pantalla tiene un selector de idioma, un selector de tema (Estudio, Estudio oscuro, Claro, Oscuro, Sepia, Alto contraste, Aurora, Toga, Grafito, Océano, Vidrio, Vidrio oscuro, Apple y Apple oscuro) y un selector de diseño (Área de trabajo, Predeterminado, Técnico, Editorial y Compacto). Las elecciones quedan guardadas en su navegador. El movimiento entre pantallas se apaga cuando Windows pide menos movimiento.
 
@@ -253,7 +254,14 @@ La clasificación (decidir qué es cada página, quién la escribió y cuándo) 
 |---|---|---|---|
 | `rules` | gratuito | no | nada: corre en cualquier máquina Windows |
 | `local` | gratuito | no | Ollama, instalado automáticamente; más rápido con GPU, funciona sin una |
+| `colab` | unidades de su plan de Colab | sí, a una máquina temporal en su cuenta | plan pago de Colab y su archivo de cliente de Google Cloud |
+| `kaggle` | gratis, unas 30 horas por semana | sí, a un cuaderno privado en su cuenta | token de Kaggle y teléfono verificado; solo uso personal y no comercial |
+| `gemini` | clave gratuita | sí, a Google | clave de Google AI Studio |
+| `openrouter_free` | gratis, 50 solicitudes por día | sí, a OpenRouter y a quien aloja el modelo | clave de OpenRouter |
+| `nvidia` | clave gratuita, solo para prueba | sí, a NVIDIA | clave de NVIDIA |
 | `automatic` | | | elige `local` si el hardware aguanta, si no `rules` |
+
+**Motores de nube.** Se registran en la pantalla **Nube**, que tiene una guía paso a paso para cada clave. Las claves quedan cifradas por Windows (DPAPI) en la carpeta privada de esta computadora y nunca van al proyecto ni a Drive. Un proyecto solo usa la nube con la autorización marcada. Cuando el servicio rechaza, agota la cuota o se cae, la ejecución se detiene, guarda lo leído y deja el resto pendiente; nunca recurre a `rules`. En Colab, el programa crea la máquina, envía el texto de las páginas pendientes y su propio código de lectura, y borra la máquina al final, al pausar y en caso de error, con un límite de 2 horas. Si la computadora se apaga a la mitad, la máquina se borra la próxima vez que se abre el programa. En Kaggle crea un conjunto de datos y un cuaderno, ambos privados, y borra los dos; las respuestas solo llegan cuando el cuaderno termina, así que pausar antes pierde la lectura. La clave de Colab o de Kaggle no se puede quitar mientras quede algo del programa allí. El modelo local ahora se elige por la tarjeta: `ornith-1.5:9b` con 8 GB o más, `qwen3.5:4b` en las demás; un proyecto guardado con otro modelo lo conserva.
 
 `rules` es determinista: busca marcadores conocidos de tipo de documento, patrones de fecha y bloques de firma, sin ningún modelo de aprendizaje automático, así que el resultado es reproducible y no necesita instalación. `local` usa un modelo abierto servido por [Ollama](https://ollama.com) en su propia máquina (`http://127.0.0.1:11434`, nunca una dirección remota, nunca por proxy) y en general da mejores resultados que `rules`, al costo del espacio en disco, la descarga y (opcionalmente) la GPU listados en Requisitos. Con tarjeta de video, el motor local espera a que Ollama vuelva en vez de caer a las reglas; sin tarjeta, cae y vuelve al modelo cuando este responda.
 

@@ -79,6 +79,7 @@
       <a class="ws-item" href="/projects"{% if path == '/projects' %} aria-current="page"{% endif %}>{{ m.icon('folder') }}<span>{{ t('nav.projects') }}</span><span class="ws-count">{{ ws_projects | length }}</span></a>
       <a class="ws-item" href="/projects/new"{% if path.startswith('/projects/new') or path.startswith('/projects/open') %} aria-current="page"{% endif %}>{{ m.icon('plus') }}<span>{{ t('nav.new_project') }}</span></a>
       <a class="ws-item" href="/sets"{% if path.startswith('/sets') %} aria-current="page"{% endif %}>{{ m.icon('layers') }}<span>{{ t('nav.sets') }}</span></a>
+      <a class="ws-item" href="/cloud"{% if path.startswith('/cloud') %} aria-current="page"{% endif %}>{{ m.icon('explorer') }}<span>{{ t('nav.cloud') }}</span></a>
       <a class="ws-item" href="/help"{% if path.startswith('/help') %} aria-current="page"{% endif %}>{{ m.icon('book') }}<span>{{ t('nav.manual') }}</span></a>
     </nav>
     {% if ws_projects %}
@@ -126,6 +127,7 @@
       <a href="/projects" class="nav-link"{% if path == '/projects' or (path.startswith('/projects/') and not path.startswith('/projects/new')) %} aria-current="page"{% endif %}>{{ m.icon('folder') }} {{ t('nav.projects') }}</a>
       <a href="/projects/new" class="nav-link"{% if path.startswith('/projects/new') %} aria-current="page"{% endif %}>{{ m.icon('plus') }} {{ t('nav.new_project') }}</a>
       <a href="/sets" class="nav-link"{% if path.startswith('/sets') %} aria-current="page"{% endif %}>{{ m.icon('folder') }} {{ t('nav.sets') }}</a>
+      <a href="/cloud" class="nav-link"{% if path.startswith('/cloud') %} aria-current="page"{% endif %}>{{ m.icon('explorer') }} {{ t('nav.cloud') }}</a>
       <a href="/help" class="nav-link"{% if path.startswith('/help') %} aria-current="page"{% endif %}>{{ m.icon('book') }} {{ t('nav.manual') }}</a>
     </nav>
   </div>

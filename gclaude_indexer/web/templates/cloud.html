@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}{{ t('cloud.title') }} · {{ t('app.name') }}{% endblock %}
+{% block help_button %}{{ m.help_button(t) }}{% endblock %}
+
+{% macro state(engine) -%}
+<p class="{{ 'notice-ok' if states[engine] == 'ready' else 'help' }}">{% if states[engine] == 'ready' %}{{ m.icon('check') }} {% endif %}{{ t('cloud.state_' ~ states[engine]) }}</p>
+{%- endmacro %}
+
+{% macro remove(engine) -%}
+{% if engine in left_on %}
+<div class="notice" role="alert">
+  <p>{{ t('cloud.left_on.' ~ engine) }}</p>
+  <form method="post" action="/cloud/forget">
+    <input type="hidden" name="engine" value="{{ engine }}">
+    <button type="submit" class="button button-small">{{ t('cloud.forget') }}</button>
+  </form>
+</div>
+{% endif %}
+{% if states[engine] != 'missing' %}
+<form method="post" action="/cloud/remove">
+  <input type="hidden" name="engine" value="{{ engine }}">
+  <button type="submit" class="button button-small button-danger">{{ m.icon('trash') }} {{ t('cloud.remove') }}</button>
+</form>
+{% endif %}
+{%- endmacro %}
+
+{% block content %}
+<h1>{{ t('cloud.title') }}</h1>
+{% if result %}
+<p class="{{ 'notice' if result_is_bad else 'notice-ok' }}" role="{{ 'alert' if result_is_bad else 'status' }}">{{ t('cloud.result.' ~ result) }}</p>
+{% endif %}
+<p>{{ t('cloud.intro') }}</p>
+<p class="help">{{ t('cloud.keys_help') }}</p>
+
+<h2>{{ t('cloud.table_title') }}</h2>
+{% include "cloud_guide/" ~ guide_language ~ "_choose.html" %}
+
+{% for engine in key_engines %}
+<section class="card cloud-service" id="{{ engine }}">
+  <h2>{{ t('engine.' ~ engine ~ '.name') }}</h2>
+  <p>{% set about = t('engine.' ~ engine ~ '.description') %}{{ about[:1]|upper }}{{ about[1:] }}</p>
+  {{ state(engine) }}
+  <form method="post" action="/cloud/key" class="form" autocomplete="off">
+    <input type="hidden" name="engine" value="{{ engine }}">
+    <label for="key_{{ engine }}">{{ t('cloud.key_label') }}</label>
+    <input type="password" id="key_{{ engine }}" name="key" required autocomplete="off" spellcheck="false">
+    <button type="submit" class="button button-primary">{{ m.icon('check') }} {{ t('cloud.save_key') }}</button>
+  </form>
+  {{ remove(engine) }}
+  <details>
+    <summary>{{ t('cloud.how_to') }}</summary>
+    {% include "cloud_guide/" ~ guide_language ~ "_" ~ engine ~ ".html" %}
+  </details>
+</section>
+{% endfor %}
+
+<section class="card cloud-service" id="colab">
+  <h2>{{ t('engine.colab.name') }}</h2>
+  <p>{{ t('engine.colab.description')[:1]|upper }}{{ t('engine.colab.description')[1:] }}</p>
+  {{ state('colab') }}
+  {% if states.colab != 'missing' %}
+  <form method="post" action="/cloud/colab/connect" data-no-wait target="_blank">
+    <button type="submit" class="button button-primary">{{ m.icon('open') }} {{ t('cloud.connect') }}</button>
+  </form>
+  {% endif %}
+  <form method="post" action="/cloud/colab/client" class="form" autocomplete="off">
+    <label for="client_file">{{ t('cloud.client_file') }}</label>
+    <input type="file" id="client_file" accept=".json,application/json">
+    <label for="client">{{ t('cloud.client_label') }}</label>
+    <textarea id="client" name="client" rows="3" required autocomplete="off" spellcheck="false"></textarea>
+    <button type="submit" class="button">{{ m.icon('check') }} {{ t('cloud.save_client') }}</button>
+  </form>
+  {{ remove('colab') }}
+  <details>
+    <summary>{{ t('cloud.how_to') }}</summary>
+    {% include "cloud_guide/" ~ guide_language ~ "_colab.html" %}
+  </details>
+</section>
+<script>
+  // The file is read here and travels as text, like a pasted one.
+  document.getElementById('client_file').addEventListener('change', async (event) => {
+    const file = event.target.files[0];
+    if (file && file.size < 20000) document.getElementById('client').value = await file.text();
+  });
+</script>
+{% endblock %}
+{% block help_modal %}{{ m.help_modal(t, 'help.cloud.title', ['help.cloud.p1', 'help.cloud.p2']) }}{% endblock %}

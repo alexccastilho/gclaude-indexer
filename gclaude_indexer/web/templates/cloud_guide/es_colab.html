@@ -1,0 +1,13 @@
+<p>Google no da una clave lista para Colab. Usted crea, una sola vez, una "identidad" propia en Google Cloud. Lleva unos 10 minutos y no pide tarjeta.</p>
+<ol>
+  <li><strong>Cree un proyecto:</strong> abra <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener noreferrer">console.cloud.google.com/projectcreate</a>, con la misma cuenta de Google de Colab, póngale un nombre y haga clic en Crear. Si Google ofrece una prueba gratuita con tarjeta, ignórela.</li>
+  <li><strong>Habilite la API:</strong> abra <a href="https://console.cloud.google.com/apis/library/colaboratory.googleapis.com" target="_blank" rel="noopener noreferrer">la página de la API de Colab</a>, compruebe el proyecto arriba y haga clic en Habilitar.</li>
+  <li><strong>Configure el acceso:</strong> abra <a href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noopener noreferrer">Google Auth Platform, Público</a>, elija <em>Externo</em>, complete el nombre de la app y su correo y, en <em>Usuarios de prueba</em>, agregue su propio correo.</li>
+  <li><strong>Descargue el archivo:</strong> en <a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener noreferrer">Clientes</a>, haga clic en Crear cliente, tipo <em>App de escritorio</em>, y descargue el JSON.</li>
+  <li><strong>Entréguelo al programa:</strong> elija el archivo en el campo de arriba y haga clic en <strong>Guardar el archivo</strong>.</li>
+  <li><strong>Conecte:</strong> haga clic en <strong>Conectar la cuenta de Google</strong> y después en Permitir. El aviso de "app no verificada" es esperado: la app es suya.</li>
+</ol>
+<p><strong>Costo:</strong> las unidades de cómputo de su plan de Colab (<a href="https://colab.research.google.com/signup" target="_blank" rel="noopener noreferrer">planes</a>). La cuenta debe tener unidades para usar A100, L4 o G4. El programa nunca compra unidades. En nuestras pruebas, mil páginas gastaron de 1 a 1,6 unidades; preparar la máquina gasta cerca de 0,8 en la A100, incluso con un acervo pequeño.</p>
+<p><strong>Protecciones:</strong> la máquina se borra al final, al pausar y en caso de error; hay un límite de 2 horas; y, si la computadora se apaga a la mitad, el programa la borra la próxima vez que se abra. Hasta entonces puede seguir gastando.</p>
+<p><strong>El acceso caduca:</strong> mientras su app esté "en prueba" en Google, suele durar 7 días. Después, haga clic de nuevo en Conectar.</p>
+<p class="manual-tip"><strong>Atención:</strong> la API de Colab es una versión beta y Google puede cambiarla o no permitirla en alguna cuenta. El texto queda en una máquina temporal de su cuenta; compruebe si las reglas de su trabajo lo permiten.</p>

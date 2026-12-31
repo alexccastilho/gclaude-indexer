@@ -4,11 +4,11 @@
 
 [![Checks](https://github.com/alexccastilho/gclaude-indexer/actions/workflows/checks.yml/badge.svg)](https://github.com/alexccastilho/gclaude-indexer/actions/workflows/checks.yml) [![CodeQL](https://github.com/alexccastilho/gclaude-indexer/actions/workflows/codeql.yml/badge.svg)](https://github.com/alexccastilho/gclaude-indexer/actions/workflows/codeql.yml)
 
-O GClaude Indexer lê uma pasta cheia de documentos no seu computador com Windows (PDFs, digitalizações, Word, Excel, e-mails) e monta um índice pequeno de tudo o que há nela: o que é cada peça, de que data, de quem e em que página está. Você entrega ao Claude só esse índice. Nada sai do seu computador enquanto o acervo é lido.
+O GClaude Indexer lê uma pasta cheia de documentos no seu computador com Windows (PDFs, digitalizações, Word, Excel, e-mails) e monta um índice pequeno de tudo o que há nela: o que é cada peça, de que data, de quem e em que página está. Você entrega ao Claude só esse índice. A leitura é feita no seu computador, e nada sai dele, a menos que você ligue um dos motores de nuvem, que são opcionais.
 
 ![GClaude Indexer em uso](media/demo-pt.gif)
 
-*Um passeio pelo layout Área de trabalho: os projetos na barra lateral, as abas de um projeto, a paleta de comandos (Ctrl+K) levando à busca e o tema Estúdio escuro.*
+*Um passeio rápido: um projeto novo, as etapas rodando, o resultado, a paleta de comandos (Ctrl+K) levando à busca, a tela Nuvem e o tema Estúdio escuro.*
 
 ## Três pessoas que usam
 
@@ -55,6 +55,10 @@ E um pacote `.zip` com os arquivos de índice, medido antes de baixar: o program
 
 *Conjuntos: vários acervos num único Claude Project.*
 
+![Tela Nuvem](media/cloud-pt.png)
+
+*Nuvem, opcional: as notas de cada modelo, o passo a passo para obter cada chave e o teste da chave ao salvar.*
+
 ![Tela do manual](media/manual-pt.png)
 
 *Manual: cada tela e cada opção explicadas dentro do programa.*
@@ -75,9 +79,9 @@ O idioma de cada documento é detectado um a um, qualquer que seja, e o tipo e o
 - Uma placa de vídeo com 6 GB ou mais deixa o modelo local bem mais rápido. Sem placa, ele roda devagar na memória comum, e o motor de regras faz o serviço em segundos.
 - O computador mínimo e o recomendado, item por item, estão em [Hardware mínimo e recomendado](TECHNICAL.pt-BR.md#hardware-mínimo-e-recomendado).
 
-O programa classifica as peças de dois jeitos. O motor de regras reconhece cada peça por padrões do texto, como os títulos das peças, e termina em segundos. O modelo local é um programa de inteligência artificial que lê cada trecho, acerta mais a data e o autor, e demora mais. A opção padrão, Automático, usa o modelo local quando o computador aguenta e as regras quando não.
+O programa classifica as peças de três jeitos. O motor de regras reconhece cada peça por padrões do texto, como os títulos das peças, e termina em segundos. O modelo local é um programa de inteligência artificial que lê cada trecho, acerta mais a data e o autor, e demora mais. O motor de nuvem usa um modelo maior em outro computador (Google Colab, Kaggle, Gemini, OpenRouter ou NVIDIA), com a sua própria chave: serve para acervos grandes e para computadores sem placa de vídeo, quando o texto puder sair da máquina. A opção padrão, Automático, usa o modelo local quando o computador aguenta e as regras quando não; ela nunca escolhe a nuvem.
 
-Para instalar, baixe o `GClaude-Indexer-Setup-0.1.4.exe` na [versão mais recente](https://github.com/alexccastilho/gclaude-indexer/releases/latest) e dê dois cliques. O Windows vai mostrar um aviso do SmartScreen, porque o instalador não tem assinatura digital paga: clique em "Mais informações" e depois em "Executar assim mesmo". Na tela Dependências, o instalador lista o que vai baixar e instalar junto; deixe tudo marcado. Os maiores itens são os dois modelos locais (o mais rápido e o de melhor qualidade), com cerca de 10 GB juntos, baixados uma vez só. O item do leitor de temperatura da CPU pede permissão de administrador do Windows; pode aceitar. Ao terminar, o programa abre uma página no seu navegador, no endereço `http://127.0.0.1:8000`, e o atalho na área de trabalho faz o mesmo nas próximas vezes. Para atualizar, instale a versão nova por cima; os seus projetos ficam onde estão. Para desinstalar, use Configurações > Aplicativos: ele pergunta o que tirar e nunca apaga os seus projetos.
+Para instalar, baixe o `GClaude-Indexer-Setup-0.2.0.exe` na [versão mais recente](https://github.com/alexccastilho/gclaude-indexer/releases/latest) e dê dois cliques. O Windows vai mostrar um aviso do SmartScreen, porque o instalador não tem assinatura digital paga: clique em "Mais informações" e depois em "Executar assim mesmo". Na tela Dependências, o instalador lista o que vai baixar e instalar junto; deixe tudo marcado. Os maiores itens são os dois modelos locais (o mais rápido e o de melhor qualidade), com cerca de 10 GB juntos, baixados uma vez só. O item do leitor de temperatura da CPU pede permissão de administrador do Windows; pode aceitar. Ao terminar, o programa abre uma página no seu navegador, no endereço `http://127.0.0.1:8000`, e o atalho na área de trabalho faz o mesmo nas próximas vezes. Para atualizar, instale a versão nova por cima; os seus projetos ficam onde estão. Para desinstalar, use Configurações > Aplicativos: ele pergunta o que tirar e nunca apaga os seus projetos.
 
 Quem não pode instalar programas na máquina, ou quer rodar a partir do código, tem o caminho completo em [docs/TECHNICAL.pt-BR.md](TECHNICAL.pt-BR.md).
 
@@ -101,7 +105,8 @@ O que isso quer dizer na prática: toda página do acervo está no índice, mesm
 
 ## Privacidade
 
-- Os documentos são lidos, passam pelo OCR e são classificados só no seu computador. Durante o processamento, nenhum documento, página ou nome de arquivo é enviado pela rede. O modelo local conversa apenas com o Ollama da mesma máquina.
+- Se você não ligar um motor de nuvem, os documentos são lidos, passam pelo OCR e são classificados só no seu computador, e nenhum documento, página ou nome de arquivo é enviado pela rede. O modelo local conversa apenas com o Ollama da mesma máquina.
+- Os motores de nuvem (Google Colab, Kaggle, Gemini, OpenRouter e Nemotron) são opcionais e vêm desligados. Com um deles, o texto das páginas do projeto vai ao serviço que você escolheu, com a sua própria chave, e só depois que você marca a autorização naquele projeto. O modo automático nunca escolhe a nuvem. O Kaggle só permite uso pessoal e não comercial. As versões gratuitas do Gemini e do Nemotron podem usar os textos para melhorar os produtos delas, então não servem para documentos sigilosos nem para dados pessoais. As notas de cada modelo estão em [docs/QUALITY.pt-BR.md](QUALITY.pt-BR.md).
 - O idioma de cada documento é detectado no seu computador. Quando um documento precisa de um idioma ou de um modelo de escrita do OCR que este computador ainda não tem, o programa baixa só esse modelo, sob demanda, de uma lista fixa com o SHA-256 de cada arquivo (o que não confere é recusado); o pedido leva o nome do modelo, nunca o conteúdo de um documento. Sem internet, o documento é lido com o que já está aqui e refeito quando o modelo chegar. O mesmo vale para os outros componentes opcionais (LibreOffice para os formatos antigos, FFmpeg e whisper.cpp para áudio e vídeo): vêm só de uma lista fixa com SHA-256, e um documento que precisa de um componente ausente é pulado, com o motivo.
 - O programa só escuta na sua própria máquina (`127.0.0.1`) e só aceita pedidos das próprias telas: um site aberto no navegador não consegue dar ordens a ele.
 - A pasta de origem nunca é alterada. Tudo o que o programa produz vai para a pasta de saída.

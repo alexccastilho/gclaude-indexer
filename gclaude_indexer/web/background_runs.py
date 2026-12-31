@@ -591,6 +591,16 @@ class TaskManager:
             time.sleep(0.1)
         return True
 
+    def pause_all_and_wait(self, timeout_s: float) -> None:
+        """Every project, with one time limit for all."""
+        with self._lock:
+            projects = {pid for pid, _key in self._tasks} | set(self._chains)
+        for project_id in projects:
+            self.pause(project_id)
+        deadline = time.monotonic() + timeout_s
+        for project_id in projects:
+            self.pause_and_wait(project_id, max(0.0, deadline - time.monotonic()))
+
     def pause(self, project_id: int) -> bool:
         """Pauses every step currently running for this project (the single
         pause button on the Execution screen, which stops whatever is in

@@ -15,6 +15,19 @@ from __future__ import annotations
 
 ENGINE_RULES = "rules"
 ENGINE_LOCAL = "local"
+# Cloud engines: the text of the documents leaves the computer. Off by
+# default, never chosen by `automatic`, and only with the project's consent.
+ENGINE_COLAB = "colab"
+ENGINE_GEMINI = "gemini"
+ENGINE_NVIDIA = "nvidia"
+ENGINE_KAGGLE = "kaggle"
+# Not "openrouter": that is an engine removed long ago, and a project saved
+# with it still opens as `rules` (`project.py`).
+ENGINE_OPENROUTER = "openrouter_free"
+CLOUD_ENGINES = (ENGINE_COLAB, ENGINE_KAGGLE, ENGINE_GEMINI, ENGINE_OPENROUTER, ENGINE_NVIDIA)
+# Every engine that reads with a language model: same windows, and the model's
+# name matters in the run and in the quality table.
+MODEL_ENGINES = frozenset({ENGINE_LOCAL, *CLOUD_ENGINES})
 # Planalto acts read by their structure (`planalto.py`), in any engine.
 ENGINE_STRUCTURED = "structured"
 # No longer an engine. Still valid only to import old lines of

@@ -104,14 +104,94 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "engine.rules.name": "Regras",
         "engine.rules.description": "só padrões de texto, sem modelo de linguagem. Instantâneo e sem dependência externa; erra mais em documentos fora do padrão.",
         "engine.local.name": "Modelo local (Ollama)",
-        "engine.local.description": "roda qwen3.5:4b (ou qwen3.5:9b com placa de 8 GB ou mais) na sua máquina pelo Ollama, sem conta e sem internet. Exige o Ollama instalado; sem ele, cai nas regras com aviso.",
-        "new_project.local_model": "Modelo local",
-        "new_project.local_model_profiles": "Perfis",
-        "new_project.local_model_profile_fast": "Mais rápido ({model})",
-        "new_project.local_model_profile_quality": "Melhor qualidade, mais lento ({model})",
-        "new_project.local_model_others": "Outros modelos instalados",
-        "new_project.help_local_model": "Mais rápido termina em cerca de metade do tempo. Melhor qualidade acerta melhor onde cada documento começa e termina e fatia menos os documentos longos; numa placa com menos de 8 GB de memória ele transborda para a RAM e fica bem mais lento. Os outros modelos instalados servem para comparar.",
-        "new_project.local_model_no_ollama": "O Ollama não está respondendo em 127.0.0.1:11434, então não dá para listar os modelos instalados. A classificação com o motor \"local\" usa o modelo escolhido aqui (padrão {default}), e precisa do Ollama no ar na hora de rodar; parado, o sistema cai no motor de regras com aviso.",
+        "engine.local.description": "roda na sua máquina pelo Ollama, sem conta e sem internet: ornith-1.5:9b com placa de vídeo de 8 GB ou mais, qwen3.5:4b nas demais. Exige o Ollama instalado; sem ele, cai nas regras com aviso.",
+        "engine.kaggle.name": "Nuvem: Kaggle (grátis, uso pessoal, experimental)",
+        "engine.kaggle.description": "envia o texto a um caderno privado do Kaggle, na sua conta, e o apaga no fim. Cerca de 30 horas de placa de vídeo por semana, sem custo. Os termos só permitem uso pessoal e não comercial.",
+        "engine.openrouter_free.name": "Nuvem: OpenRouter (GLM 5.3 grátis)",
+        "engine.openrouter_free.description": "envia o texto ao modelo gratuito GLM 5.3, pelo OpenRouter, só por provedores que declaram não treinar com ele. São 50 pedidos por dia, cerca de 700 páginas. Não use com documentos sigilosos.",
+        "cloud.left_on.colab": "Uma máquina do Colab pode ter ficado ligada, gastando unidades. O programa tenta apagá-la sozinho. Se não conseguir, encerre-a em colab.research.google.com, menu Ambiente de execução, Gerenciar sessões.",
+        "cloud.left_on.kaggle": "Um caderno ou conjunto de dados deste programa pode ter ficado na sua conta do Kaggle. O programa tenta apagá-lo sozinho. Se não conseguir, apague em kaggle.com, no menu Your Work, os itens que começam com \"gclaude-\".",
+        "cloud.forget": "Já encerrei no site",
+        "cloud.result.still_on": "Ainda há algo ligado ou em uso nesse serviço, e sem a chave o programa não conseguiria apagá-lo. Espere a classificação terminar e tente de novo.",
+        "cloud.result.forgotten": "Certo, o aviso foi retirado.",
+        "log.cloud.request_refused": "O serviço recusou os pedidos (código {code}). Ele pode não atender o seu país ou ter mudado. Os trechos que faltam ficam pendentes; escolha outro motor ou tente mais tarde.",
+        "log.cloud.nothing_read": "O serviço respondeu, mas sem nada aproveitável em {windows} trechos seguidos ({error}). A execução parou para não gastar pedidos. Esses trechos ficam pendentes; escolha outro motor ou tente mais tarde.",
+        "log.cloud.data_policy": "Nenhum provedor do OpenRouter aceitou o pedido com a sua configuração de privacidade. Abra openrouter.ai/settings/privacy e confira se os modelos gratuitos estão permitidos.",
+        "log.kaggle.sending": "Enviando {windows} trecho(s) ao Kaggle, para o modelo {model}. Restam cerca de {hours} hora(s) de placa de vídeo nesta semana.",
+        "log.kaggle.running": "O caderno começou a rodar no Kaggle. As respostas chegam todas juntas no fim, então a barra fica parada até lá. Se pausar antes, a leitura recomeça do zero.",
+        "log.kaggle.deleted": "O caderno e os textos foram apagados do Kaggle.",
+        "log.kaggle.left": "Não foi possível apagar agora o caderno ou os textos do Kaggle; eles são privados. O programa tenta de novo ao abrir. Veja também a tela Nuvem.",
+        "log.kaggle.no_hours": "As horas gratuitas de placa de vídeo do Kaggle desta semana acabaram. Nada foi enviado. A cota volta toda semana.",
+        "log.kaggle.account_too_new": "O Kaggle ainda não deixa a sua conta rodar cadernos, porque ela é nova. Nada foi lido, e os trechos ficam pendentes. Tente de novo daqui a alguns dias ou escolha outro motor.",
+        "log.kaggle.token_refused": "O Kaggle não aceitou o token, ou ele não está neste computador. Cadastre outro na tela Nuvem.",
+        "log.kaggle.lost": "O trabalho no Kaggle parou ({error}). O que chegou está guardado; os demais trechos ficam pendentes. Se for a primeira vez, confira se o telefone está confirmado na sua conta.",
+        "log.kaggle.time_limit": "O tempo no Kaggle acabou ({minutes} min). O que foi lido está guardado; rode de novo para continuar.",
+        "engine.colab.name": "Nuvem: Google Colab",
+        "engine.colab.description": "envia o texto a uma máquina temporária do Google Colab, na sua própria conta, e a apaga no fim. Gasta unidades de computação da sua assinatura.",
+        "engine.gemini.name": "Nuvem: Gemini (chave gratuita)",
+        "engine.gemini.description": "envia o texto ao Gemini, do Google. No nível gratuito o Google pode usar os textos para melhorar os produtos dele, com revisão humana: nada sigiloso nem com dados pessoais.",
+        "engine.nvidia.name": "Nuvem: Nemotron 3 Ultra (NVIDIA)",
+        "engine.nvidia.description": "envia o texto à NVIDIA. A chave gratuita é só para teste e avaliação: nada de trabalho em produção, sigiloso ou com dados pessoais.",
+        "new_project.local_model_of_card": "Modelo local desta máquina: {model}. Placa de vídeo com 8 GB ou mais usa ornith-1.5:9b; as demais, qwen3.5:4b.",
+        "new_project.cloud_title": "Nuvem",
+        "new_project.cloud_help": "Só vale para os motores de nuvem. Antes, cadastre a chave na tela",
+        "new_project.cloud_model": "Modelo na nuvem",
+        "new_project.cloud_model_automatic": "automático (o primeiro do motor escolhido)",
+        "new_project.colab_card": "Placa do Google Colab",
+        "new_project.colab_card_help": "A A100 é a mais rápida das que testamos. A L4 custa menos por hora, mas demora mais, e não comporta o ornith-1.5:35b. A G4 costuma estar sem vaga e não foi medida.",
+        "new_project.cloud_consent": "Autorizo enviar o texto dos documentos deste projeto, pela internet, ao serviço de nuvem escolhido.",
+        "nav.cloud": "Nuvem",
+        "cloud.title": "Nuvem: chaves e modelos",
+        "cloud.intro": "Opcional. Serve para trabalhar mais rápido ou num computador sem placa de vídeo. Desligada, nenhum texto sai deste computador. Ligada, vai só o texto dos projetos em que você escolher um motor de nuvem e marcar a autorização.",
+        "cloud.keys_help": "As chaves ficam cifradas pelo Windows, só neste computador e só para o seu usuário. Não vão para o projeto nem para o Google Drive; em outro computador, cadastre de novo.",
+        "cloud.state_ready": "Pronto neste computador",
+        "cloud.state_missing": "Ainda não configurado neste computador",
+        "cloud.state_connect": "Falta conectar a conta Google",
+        "cloud.key_label": "Cole a chave",
+        "cloud.save_key": "Salvar e testar",
+        "cloud.remove": "Remover",
+        "cloud.client_label": "Conteúdo do arquivo JSON baixado do Google Cloud",
+        "cloud.client_file": "Escolher o arquivo JSON",
+        "cloud.save_client": "Salvar o arquivo",
+        "cloud.connect": "Conectar a conta Google",
+        "cloud.how_to": "Como conseguir, passo a passo",
+        "cloud.table_title": "Qual escolher",
+        "cloud.result.saved": "Chave salva e testada: funcionou.",
+        "cloud.result.saved_client": "Arquivo salvo. Agora conecte a conta Google.",
+        "cloud.result.removed": "Removido deste computador. Para anular a chave de vez, apague-a também no site do serviço.",
+        "cloud.result.refused": "O serviço recusou essa chave. Ela não foi salva. Confira se copiou inteira.",
+        "cloud.result.unavailable": "O serviço não respondeu agora. A chave foi salva sem teste; tente de novo mais tarde.",
+        "cloud.result.bad_client": "Esse não é o arquivo de um cliente do tipo \"App para computador\". Baixe o JSON de novo, no passo 4 do guia.",
+        "cloud.result.not_saved": "Não foi possível guardar neste computador.",
+        "help.cloud.title": "Ajuda: Nuvem",
+        "help.cloud.p1": "Aqui você cadastra a chave de cada serviço de nuvem. Cada um tem o seu guia, logo abaixo do campo.",
+        "help.cloud.p2": "Depois, em Novo projeto, escolha um motor de nuvem e marque a autorização.",
+        "config_error.cloud_model_invalid": "Esse motor de nuvem não tem o modelo {value}. Opções: {options}.",
+        "config_error.colab_card_invalid": "Placa do Colab desconhecida: {value}. Opções: {options}.",
+        "config_error.colab_does_not_fit": "O modelo {model} não cabe na placa {card}. Escolha a A100 ou a G4.",
+        "config_error.cloud_consent_required": "Para usar um motor de nuvem, marque a autorização para enviar o texto dos documentos.",
+        "log.cloud.started": "Classificação na nuvem iniciada com o modelo {model}. O texto dos trechos pendentes é enviado pela internet.",
+        "log.cloud.summary": "Classificação na nuvem concluída com {model}: {windows} trecho(s) analisado(s); {items} peça(s) identificada(s) (confiança alta: {high}, média: {medium}, baixa: {low}) e {invalid} descartada(s) por erro.",
+        "log.cloud.no_consent": "Este projeto não autoriza o envio dos documentos à nuvem. Nada foi enviado.",
+        "log.cloud.key_missing": "Falta a chave deste serviço neste computador. Cadastre na tela Nuvem e rode a classificação de novo.",
+        "log.cloud.key_refused": "O serviço recusou a chave (código {code}). Cadastre outra na tela Nuvem. Os trechos que faltam ficam pendentes.",
+        "log.cloud.model_unavailable": "O serviço não oferece mais o modelo {model}. Os trechos que faltam ficam pendentes.",
+        "log.cloud.quota_used_up": "A cota gratuita de hoje do modelo {model} acabou. O que foi lido está guardado; rode a classificação de novo amanhã para continuar de onde parou.",
+        "log.cloud.service_down": "O serviço de nuvem não respondeu depois de {attempts} tentativas ({error}). O que foi lido está guardado; rode a classificação de novo mais tarde.",
+        "log.cloud.window_unread": "O trecho {window} não teve resposta ({error}). Ele fica pendente para a próxima execução.",
+        "log.colab.asking": "Pedindo ao Google Colab uma máquina com placa {card}.",
+        "log.colab.preparing": "Máquina do Colab ligada ({card}). Instalando o modelo {model} e enviando {windows} trecho(s); o preparo leva alguns minutos.",
+        "log.colab.reading": "O modelo começou a ler no Colab, {minutes} min depois de ligar a máquina.",
+        "log.colab.deleted": "Máquina do Colab ({card}) apagada depois de {minutes} min. Ela não gasta mais unidades.",
+        "log.colab.machine_left": "Uma máquina do Colab pode ter ficado ligada e não foi possível apagá-la agora. Abra colab.research.google.com, menu Ambiente de execução, Gerenciar sessões, e encerre-a. O programa tenta de novo ao abrir.",
+        "log.colab.does_not_fit": "O modelo {model} não cabe na placa {card} do Colab.",
+        "log.colab.sign_in_needed": "O acesso à conta Google expirou ou não foi feito. Abra a tela Nuvem e clique em Conectar a conta Google.",
+        "log.colab.no_machine": "O Google Colab não entregou uma máquina com placa {card} ({error}). Tente mais tarde ou escolha outra placa. Nada foi enviado.",
+        "log.colab.other_card": "O Colab entregou outra placa ({found}) no lugar da {card}, com outro preço. A máquina foi apagada e nada foi enviado.",
+        "log.colab.lost": "O trabalho no Colab parou ({error}). O que já chegou está guardado; os demais trechos ficam pendentes.",
+        "log.colab.time_limit": "Limite de {minutes} min no Colab atingido, para não gastar unidades demais. O que já chegou está guardado; rode de novo para continuar.",
+        "log.colab.stalled": "A máquina do Colab ficou {minutes} min sem avançar e foi desligada. O que já chegou está guardado.",
+        "new_project.local_model_no_ollama": "O Ollama não está respondendo em 127.0.0.1:11434 ou ainda não tem modelo. O motor \"local\" precisa dele no ar na hora de rodar, com o modelo {default}; parado, o sistema cai no motor de regras com aviso.",
         "new_project.section_instructions": "Instruções do projeto",
         "new_project.instructions_role": "Papel nas instruções",
         "new_project.instructions_role_placeholder": "em branco usa o modelo padrão",
@@ -234,19 +314,8 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
             "para não se preocupar com a lista, dentro do limite de segurança (nunca indexa "
             "executáveis, compactados, bancos de dados, chaves nem áudio e vídeo, que têm caixa própria)."
         ),
-        "hint.classification_engine": (
-            '"automático" usa o motor "local" (IA rodando nesta máquina) se o hardware permitir, '
-            'senão cai para "regras" (determinístico, sem IA). "regras" força sempre o '
-            'determinístico; "local" força sempre a IA local.'
-        ),
-        "hint.local_model": (
-            "A lista mostra o que está instalado no Ollama desta máquina, sempre consultado em "
-            "127.0.0.1, sem conta e sem internet. O motor \"local\" classifica com o modelo "
-            "escolhido aqui. Mais rápido usa qwen3.5:4b; Melhor qualidade usa ornith-1.5:9b, que "
-            "precisa de 8 GB de VRAM para rodar inteiro na placa. O projeto novo já vem com Melhor "
-            "qualidade numa placa assim, e com Mais rápido nas menores. Escolher outro modelo serve "
-            "para comparar. Com o Ollama parado, a classificação cai no motor de regras com aviso."
-        ),
+        "hint.classification_engine": "\"automático\" usa a IA desta máquina se o hardware permitir, senão as regras; ele nunca escolhe a nuvem. \"regras\" não usa IA. \"local\" força a IA desta máquina. Os motores de nuvem enviam o texto pela internet e só rodam com a chave cadastrada e a autorização marcada.",
+        "hint.local_model": "O motor \"local\" conversa só com o Ollama desta máquina, em 127.0.0.1, sem conta e sem internet. O modelo é escolhido pela placa de vídeo: ornith-1.5:9b precisa de 8 GB de VRAM para rodar inteiro na placa e acerta mais; nas menores, qwen3.5:4b evita transbordar para a RAM, que é bem mais lenta. Com o Ollama parado e sem placa de vídeo, a classificação cai no motor de regras com aviso.",
         "hint.processing_mode": (
             "Controla se o motor \"local\" usa a GPU. \"forçar GPU\" é igual ao automático: os dois usam o máximo "
             "de GPU disponível e só usam RAM para o que não couber; \"somente CPU/RAM\" nunca usa "
@@ -400,8 +469,8 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         ),
         "help.new_project.p3": (
             'A seção "Classificação" decide como as peças do acervo são identificadas: um motor '
-            "determinístico por regras (sem IA) ou um modelo de IA rodando nesta máquina; o "
-            "\"Automático\" escolhe um dos dois pelo computador."
+            "determinístico por regras (sem IA), um modelo de IA rodando nesta máquina ou, se você ligar, um serviço de nuvem; o "
+            "\"Automático\" escolhe um dos dois primeiros pelo computador."
         ),
         "help.run.title": "Ajuda: Execução",
         "help.run.p1": (
@@ -443,13 +512,13 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "about.project_label": "Página do projeto",
         "about.description": (
             "Transforma uma pasta de documentos legais/arquivísticos num índice, cronologia e "
-            "instruções prontas para um Claude Project. Lê e classifica tudo nesta máquina; os componentes "
+            "instruções prontas para um Claude Project. Lê e classifica tudo nesta máquina, a não ser que você ligue um motor de nuvem; os componentes "
             "opcionais (formatos antigos, transcrição de áudio e vídeo, idiomas extras do OCR) precisam de "
             "um download único e, sem ele, são pulados com o motivo."
         ),
         "about.technology": (
             "Python, FastAPI, SQLite e Ollama (qwen3.5:4b) rodando localmente; nenhum documento "
-            "ou dado do acervo sai desta máquina durante o processamento."
+            "ou dado do acervo sai desta máquina, a não ser que você ligue um motor de nuvem num projeto."
         ),
         "components.title": "Componentes baixados",
         "components.help": "Dados que o GClaude Indexer baixou sob demanda para esta máquina, como os idiomas do OCR. Ficam só na pasta privada desta máquina. Remover libera espaço; se o componente fizer falta, ele é baixado de novo.",
@@ -1540,6 +1609,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "log.settings.window": "Configuração automática depois da varredura: janelas de {value} página(s), com sobreposição de {overlap}. Janela: {window_reason} Sobreposição: {overlap_reason}",
         "log.settings.chars_per_page": "Configuração automática: texto de PDF e de imagem limitado a {value} caracteres por página. {reason}",
         "log.settings.ocr_language": "Configuração automática: idioma do OCR \"{value}\". {reason}",
+        "auto.reason.window_cloud": "tamanho com que os modelos de nuvem foram medidos",
         "auto.reason.window_local": "o motor local lê melhor trechos curtos.",
         "auto.reason.window_rules": "o motor de regras não depende de contexto, e janelas maiores são mais rápidas.",
         "auto.reason.overlap_zero": "quase só há documentos inteiros, que não ficam partidos entre duas janelas.",
@@ -1668,14 +1738,94 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "engine.rules.name": "Rules",
         "engine.rules.description": "text patterns only, no language model. Instant and dependency-free; less accurate on documents that break the pattern.",
         "engine.local.name": "Local model (Ollama)",
-        "engine.local.description": "runs qwen3.5:4b (or qwen3.5:9b with an 8 GB card or larger) on your machine through Ollama, no account and no internet. Requires Ollama installed; without it, falls back to rules with a warning.",
-        "new_project.local_model": "Local model",
-        "new_project.local_model_profiles": "Profiles",
-        "new_project.local_model_profile_fast": "Fastest ({model})",
-        "new_project.local_model_profile_quality": "Best quality, slower ({model})",
-        "new_project.local_model_others": "Other installed models",
-        "new_project.help_local_model": "Fastest finishes in about half the time. Best quality finds where each document starts and ends more accurately and slices long documents less; on a card with less than 8 GB of memory it spills into RAM and gets much slower. The other installed models are there for comparison.",
-        "new_project.local_model_no_ollama": "Ollama is not responding on 127.0.0.1:11434, so the installed models cannot be listed. Classification with the \"local\" engine uses the model chosen here (default {default}), and needs Ollama running at classification time; if it is down, the system falls back to the rules engine with a warning.",
+        "engine.local.description": "runs on your machine through Ollama, no account and no internet: ornith-1.5:9b with a video card of 8 GB or more, qwen3.5:4b otherwise. Requires Ollama installed; without it, falls back to rules with a warning.",
+        "engine.kaggle.name": "Cloud: Kaggle (free, personal use, experimental)",
+        "engine.kaggle.description": "sends the text to a private Kaggle notebook, in your account, and deletes it at the end. About 30 hours of graphics card a week, at no cost. The terms allow only personal, non-commercial use.",
+        "engine.openrouter_free.name": "Cloud: OpenRouter (free GLM 5.3)",
+        "engine.openrouter_free.description": "sends the text to the free GLM 5.3 model, through OpenRouter, only to providers that state they do not train on it. 50 requests a day, about 700 pages. Do not use it with confidential documents.",
+        "cloud.left_on.colab": "A Colab machine may still be on, spending units. The program tries to delete it by itself. If it cannot, end it at colab.research.google.com, Runtime menu, Manage sessions.",
+        "cloud.left_on.kaggle": "A notebook or dataset of this program may still be in your Kaggle account. The program tries to delete it by itself. If it cannot, delete at kaggle.com, Your Work menu, the items that start with \"gclaude-\".",
+        "cloud.forget": "I have ended it on the site",
+        "cloud.result.still_on": "Something is still on or in use on this service, and without the key the program could not delete it. Wait for the classification to end and try again.",
+        "cloud.result.forgotten": "All right, the warning was removed.",
+        "log.cloud.request_refused": "The service refused the requests (code {code}). It may not serve your country or may have changed. The remaining sections stay pending; choose another engine or try later.",
+        "log.cloud.nothing_read": "The service answered, but with nothing usable for {windows} sections in a row ({error}). The run stopped so as not to waste requests. Those sections stay pending; choose another engine or try later.",
+        "log.cloud.data_policy": "No OpenRouter provider accepted the request with your privacy settings. Open openrouter.ai/settings/privacy and check that free models are allowed.",
+        "log.kaggle.sending": "Sending {windows} section(s) to Kaggle, for the model {model}. About {hours} hour(s) of graphics card left this week.",
+        "log.kaggle.running": "The notebook started running on Kaggle. The answers all arrive together at the end, so the bar stays still until then. If you pause before that, the reading starts over.",
+        "log.kaggle.deleted": "The notebook and the texts were deleted from Kaggle.",
+        "log.kaggle.left": "The notebook or the texts could not be deleted from Kaggle now; they are private. The program tries again when it opens. See the Cloud screen too.",
+        "log.kaggle.no_hours": "This week's free graphics card hours of Kaggle are used up. Nothing was sent. The quota comes back every week.",
+        "log.kaggle.account_too_new": "Kaggle does not let your account run notebooks yet, because it is new. Nothing was read, and the sections stay pending. Try again in a few days or choose another engine.",
+        "log.kaggle.token_refused": "Kaggle did not accept the token, or it is not on this computer. Enter another one on the Cloud screen.",
+        "log.kaggle.lost": "The work on Kaggle stopped ({error}). What arrived is kept; the other sections stay pending. If it is the first time, check that the phone number is verified in your account.",
+        "log.kaggle.time_limit": "The time on Kaggle ran out ({minutes} min). What was read is kept; run again to carry on.",
+        "engine.colab.name": "Cloud: Google Colab",
+        "engine.colab.description": "sends the text to a temporary Google Colab machine, in your own account, and deletes it at the end. Spends computing units of your subscription.",
+        "engine.gemini.name": "Cloud: Gemini (free key)",
+        "engine.gemini.description": "sends the text to Google's Gemini. On the free tier Google may use the texts to improve its products, with human review: nothing confidential and no personal data.",
+        "engine.nvidia.name": "Cloud: Nemotron 3 Ultra (NVIDIA)",
+        "engine.nvidia.description": "sends the text to NVIDIA. The free key is for trial and evaluation only: no production work, nothing confidential and no personal data.",
+        "new_project.local_model_of_card": "Local model of this machine: {model}. A video card of 8 GB or more uses ornith-1.5:9b; the others, qwen3.5:4b.",
+        "new_project.cloud_title": "Cloud",
+        "new_project.cloud_help": "Only for the cloud engines. First, enter the key on the screen",
+        "new_project.cloud_model": "Cloud model",
+        "new_project.cloud_model_automatic": "automatic (the first of the chosen engine)",
+        "new_project.colab_card": "Google Colab card",
+        "new_project.colab_card_help": "The A100 is the fastest we tested. The L4 costs less per hour but takes longer, and cannot hold ornith-1.5:35b. The G4 is usually unavailable and was not measured.",
+        "new_project.cloud_consent": "I authorize sending the text of this project's documents, over the internet, to the chosen cloud service.",
+        "nav.cloud": "Cloud",
+        "cloud.title": "Cloud: keys and models",
+        "cloud.intro": "Optional. For working faster, or on a computer without a video card. While off, no text leaves this computer. While on, only the text of the projects where you choose a cloud engine and tick the authorization is sent.",
+        "cloud.keys_help": "The keys are encrypted by Windows, on this computer only and for your user only. They do not go to the project or to Google Drive; on another computer, enter them again.",
+        "cloud.state_ready": "Ready on this computer",
+        "cloud.state_missing": "Not set up on this computer yet",
+        "cloud.state_connect": "Google account still to be connected",
+        "cloud.key_label": "Paste the key",
+        "cloud.save_key": "Save and test",
+        "cloud.remove": "Remove",
+        "cloud.client_label": "Content of the JSON file downloaded from Google Cloud",
+        "cloud.client_file": "Choose the JSON file",
+        "cloud.save_client": "Save the file",
+        "cloud.connect": "Connect the Google account",
+        "cloud.how_to": "How to get it, step by step",
+        "cloud.table_title": "Which one to choose",
+        "cloud.result.saved": "Key saved and tested: it works.",
+        "cloud.result.saved_client": "File saved. Now connect the Google account.",
+        "cloud.result.removed": "Removed from this computer. To cancel the key for good, delete it on the service's site too.",
+        "cloud.result.refused": "The service refused this key. It was not saved. Check that you copied all of it.",
+        "cloud.result.unavailable": "The service did not answer now. The key was saved without a test; try again later.",
+        "cloud.result.bad_client": "This is not the file of a \"Desktop app\" client. Download the JSON again, at step 4 of the guide.",
+        "cloud.result.not_saved": "It could not be kept on this computer.",
+        "help.cloud.title": "Help: Cloud",
+        "help.cloud.p1": "Here you enter the key of each cloud service. Each one has its guide, right below the field.",
+        "help.cloud.p2": "Then, in New project, choose a cloud engine and tick the authorization.",
+        "config_error.cloud_model_invalid": "This cloud engine does not have the model {value}. Options: {options}.",
+        "config_error.colab_card_invalid": "Unknown Colab card: {value}. Options: {options}.",
+        "config_error.colab_does_not_fit": "The model {model} does not fit the {card} card. Choose the A100 or the G4.",
+        "config_error.cloud_consent_required": "To use a cloud engine, tick the authorization to send the text of the documents.",
+        "log.cloud.started": "Cloud classification started with the model {model}. The text of the pending sections is sent over the internet.",
+        "log.cloud.summary": "Cloud classification complete with {model}: {windows} section(s) analyzed; {items} item(s) identified (high confidence: {high}, medium: {medium}, low: {low}) and {invalid} discarded due to errors.",
+        "log.cloud.no_consent": "This project does not authorize sending the documents to the cloud. Nothing was sent.",
+        "log.cloud.key_missing": "The key of this service is missing on this computer. Enter it on the Cloud screen and run the classification again.",
+        "log.cloud.key_refused": "The service refused the key (code {code}). Enter another one on the Cloud screen. The remaining sections stay pending.",
+        "log.cloud.model_unavailable": "The service no longer offers the model {model}. The remaining sections stay pending.",
+        "log.cloud.quota_used_up": "Today's free quota of the model {model} is used up. What was read is kept; run the classification again tomorrow to carry on from where it stopped.",
+        "log.cloud.service_down": "The cloud service did not answer after {attempts} attempts ({error}). What was read is kept; run the classification again later.",
+        "log.cloud.window_unread": "Section {window} got no answer ({error}). It stays pending for the next run.",
+        "log.colab.asking": "Asking Google Colab for a machine with a {card} card.",
+        "log.colab.preparing": "Colab machine on ({card}). Installing the model {model} and sending {windows} section(s); this takes a few minutes.",
+        "log.colab.reading": "The model started reading on Colab, {minutes} min after the machine was turned on.",
+        "log.colab.deleted": "Colab machine ({card}) deleted after {minutes} min. It spends no more units.",
+        "log.colab.machine_left": "A Colab machine may still be on and could not be deleted now. Open colab.research.google.com, Runtime menu, Manage sessions, and end it. The program tries again when it opens.",
+        "log.colab.does_not_fit": "The model {model} does not fit Colab's {card} card.",
+        "log.colab.sign_in_needed": "Access to the Google account has expired or was never given. Open the Cloud screen and click Connect the Google account.",
+        "log.colab.no_machine": "Google Colab did not provide a machine with a {card} card ({error}). Try later or choose another card. Nothing was sent.",
+        "log.colab.other_card": "Colab provided another card ({found}) instead of the {card}, at another price. The machine was deleted and nothing was sent.",
+        "log.colab.lost": "The work on Colab stopped ({error}). What has arrived is kept; the other sections stay pending.",
+        "log.colab.time_limit": "The {minutes} min limit on Colab was reached, so as not to spend too many units. What has arrived is kept; run again to carry on.",
+        "log.colab.stalled": "The Colab machine made no progress for {minutes} min and was turned off. What has arrived is kept.",
+        "new_project.local_model_no_ollama": "Ollama is not responding on 127.0.0.1:11434 or has no model yet. The \"local\" engine needs it running at classification time, with the model {default}; if it is down, the system falls back to the rules engine with a warning.",
         "new_project.section_instructions": "Project instructions",
         "new_project.instructions_role": "Role in the instructions",
         "new_project.instructions_role_placeholder": "leave blank to use the default template",
@@ -1798,19 +1948,8 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
             "worry about the list, within the safety limit (never indexes executables, archives, "
             "databases, keys, or audio and video, which have their own box)."
         ),
-        "hint.classification_engine": (
-            '"automatic" uses the "local" engine (AI running on this machine) if the hardware '
-            'allows, otherwise falls back to "rules" (deterministic, no AI). "rules" always forces '
-            'the deterministic engine; "local" always forces the local AI.'
-        ),
-        "hint.local_model": (
-            "The list shows what is installed in Ollama on this machine, always queried at "
-            "127.0.0.1, with no account and no internet. The \"local\" engine classifies with the "
-            "model chosen here. Fastest uses qwen3.5:4b; Best quality uses ornith-1.5:9b, which "
-            "needs 8 GB of VRAM to run whole on the card. A new project starts on Best quality on "
-            "such a card and on Fastest on smaller ones. Picking another model is for comparison. "
-            "With Ollama stopped, classification falls back to the rules engine with a warning."
-        ),
+        "hint.classification_engine": "\"automatic\" uses this machine's AI if the hardware allows, otherwise the rules; it never chooses the cloud. \"rules\" uses no AI. \"local\" forces this machine's AI. The cloud engines send the text over the internet and only run with the key entered and the authorization ticked.",
+        "hint.local_model": "The \"local\" engine talks only to this machine's Ollama, on 127.0.0.1, with no account and no internet. The model is chosen by the video card: ornith-1.5:9b needs 8 GB of VRAM to run whole on the card and gets more right; on smaller ones, qwen3.5:4b avoids spilling into RAM, which is much slower. With Ollama stopped and no video card, classification falls back to the rules engine with a warning.",
         "hint.processing_mode": (
             'Controls whether the "local" engine uses the GPU. "force GPU" is the same as automatic: both use as much '
             'GPU as available and only use RAM for what doesn\'t fit; "CPU/RAM only" never uses the '
@@ -1958,8 +2097,8 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         ),
         "help.new_project.p3": (
             'The "Classification" section decides how the collection\'s pieces are identified: a '
-            "deterministic rules engine (no AI) or an AI model running on this machine; "
-            "\"Automatic\" picks one of the two from the computer."
+            "deterministic rules engine (no AI) an AI model running on this machine or, if you turn it on, a cloud service; "
+            "\"Automatic\" picks one of the first two from the computer."
         ),
         "help.run.title": "Help: Execution",
         "help.run.p1": (
@@ -2002,13 +2141,13 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "about.project_label": "Project page",
         "about.description": (
             "Turns a folder of legal/archival documents into an index, chronology and instructions "
-            "ready for a Claude Project. Reads and classifies everything on this machine; the optional "
+            "ready for a Claude Project. Reads and classifies everything on this machine, unless you turn on a cloud engine; the optional "
             "components (legacy formats, audio and video transcription, extra OCR languages) need a "
             "one-time download and, without it, are skipped with the reason."
         ),
         "about.technology": (
             "Python, FastAPI, SQLite and Ollama (qwen3.5:4b) running locally; no document or "
-            "collection data leaves this machine during processing."
+            "collection data leaves this machine, unless you turn on a cloud engine in a project."
         ),
         "components.title": "Downloaded components",
         "components.help": "Data GClaude Indexer downloaded on demand for this machine, such as the OCR languages. They live only in this machine's private folder. Removing frees space; if a component is needed again, it is downloaded again.",
@@ -3077,6 +3216,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "log.settings.window": "Automatic settings after the scan: windows of {value} page(s), with an overlap of {overlap}. Window: {window_reason} Overlap: {overlap_reason}",
         "log.settings.chars_per_page": "Automatic settings: PDF and image text limited to {value} characters per page. {reason}",
         "log.settings.ocr_language": "Automatic settings: OCR language \"{value}\". {reason}",
+        "auto.reason.window_cloud": "the size the cloud models were measured with",
         "auto.reason.window_local": "the local engine reads short sections better.",
         "auto.reason.window_rules": "the rules engine does not depend on context, and larger windows are faster.",
         "auto.reason.overlap_zero": "there are almost only whole documents, which are never split between two windows.",
@@ -3205,14 +3345,94 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "engine.rules.name": "Reglas",
         "engine.rules.description": "solo patrones de texto, sin modelo de lenguaje. Instantáneo y sin dependencias; falla más en documentos fuera del patrón.",
         "engine.local.name": "Modelo local (Ollama)",
-        "engine.local.description": "ejecuta qwen3.5:4b (o qwen3.5:9b con tarjeta de 8 GB o más) en tu máquina con Ollama, sin cuenta y sin internet. Requiere Ollama instalado; sin él, recurre a las reglas con aviso.",
-        "new_project.local_model": "Modelo local",
-        "new_project.local_model_profiles": "Perfiles",
-        "new_project.local_model_profile_fast": "Más rápido ({model})",
-        "new_project.local_model_profile_quality": "Mejor calidad, más lento ({model})",
-        "new_project.local_model_others": "Otros modelos instalados",
-        "new_project.help_local_model": "Más rápido termina en cerca de la mitad del tiempo. Mejor calidad acierta mejor dónde empieza y termina cada documento y parte menos los documentos largos; en una tarjeta con menos de 8 GB de memoria se desborda a la RAM y se vuelve mucho más lento. Los otros modelos instalados sirven para comparar.",
-        "new_project.local_model_no_ollama": "Ollama no responde en 127.0.0.1:11434, así que no se pueden listar los modelos instalados. La clasificación con el motor \"local\" usa el modelo elegido aquí (por defecto {default}), y necesita que Ollama esté activo al momento de clasificar; si está detenido, el sistema recurre al motor de reglas con aviso.",
+        "engine.local.description": "se ejecuta en su máquina con Ollama, sin cuenta y sin internet: ornith-1.5:9b con tarjeta de video de 8 GB o más, qwen3.5:4b en las demás. Requiere Ollama instalado; sin él, recurre a las reglas con aviso.",
+        "engine.kaggle.name": "Nube: Kaggle (gratis, uso personal, experimental)",
+        "engine.kaggle.description": "envía el texto a un cuaderno privado de Kaggle, en su cuenta, y lo borra al final. Unas 30 horas de tarjeta de video por semana, sin costo. Los términos solo permiten uso personal y no comercial.",
+        "engine.openrouter_free.name": "Nube: OpenRouter (GLM 5.3 gratis)",
+        "engine.openrouter_free.description": "envía el texto al modelo gratuito GLM 5.3, por OpenRouter, solo a proveedores que declaran no entrenar con él. Son 50 solicitudes por día, unas 700 páginas. No lo use con documentos confidenciales.",
+        "cloud.left_on.colab": "Una máquina de Colab puede haber quedado encendida, gastando unidades. El programa intenta borrarla solo. Si no puede, termínela en colab.research.google.com, menú Entorno de ejecución, Administrar sesiones.",
+        "cloud.left_on.kaggle": "Un cuaderno o conjunto de datos de este programa puede haber quedado en su cuenta de Kaggle. El programa intenta borrarlo solo. Si no puede, borre en kaggle.com, en el menú Your Work, los elementos que empiezan con \"gclaude-\".",
+        "cloud.forget": "Ya lo terminé en el sitio",
+        "cloud.result.still_on": "Todavía hay algo encendido o en uso en ese servicio, y sin la clave el programa no podría borrarlo. Espere a que termine la clasificación e inténtelo de nuevo.",
+        "cloud.result.forgotten": "De acuerdo, se quitó el aviso.",
+        "log.cloud.request_refused": "El servicio rechazó las solicitudes (código {code}). Puede que no atienda su país o que haya cambiado. Los tramos que faltan quedan pendientes; elija otro motor o inténtelo más tarde.",
+        "log.cloud.nothing_read": "El servicio respondió, pero sin nada aprovechable en {windows} tramos seguidos ({error}). La ejecución se detuvo para no gastar solicitudes. Esos tramos quedan pendientes; elija otro motor o inténtelo más tarde.",
+        "log.cloud.data_policy": "Ningún proveedor de OpenRouter aceptó la solicitud con su configuración de privacidad. Abra openrouter.ai/settings/privacy y compruebe que los modelos gratuitos estén permitidos.",
+        "log.kaggle.sending": "Enviando {windows} tramo(s) a Kaggle, para el modelo {model}. Quedan unas {hours} hora(s) de tarjeta de video esta semana.",
+        "log.kaggle.running": "El cuaderno empezó a ejecutarse en Kaggle. Las respuestas llegan todas juntas al final, así que la barra queda quieta hasta entonces. Si pausa antes, la lectura empieza de cero.",
+        "log.kaggle.deleted": "El cuaderno y los textos se borraron de Kaggle.",
+        "log.kaggle.left": "No fue posible borrar ahora el cuaderno o los textos de Kaggle; son privados. El programa lo intenta de nuevo al abrir. Vea también la pantalla Nube.",
+        "log.kaggle.no_hours": "Las horas gratuitas de tarjeta de video de Kaggle de esta semana se agotaron. No se envió nada. La cuota vuelve cada semana.",
+        "log.kaggle.account_too_new": "Kaggle todavía no permite que su cuenta ejecute cuadernos, porque es nueva. No se leyó nada, y los tramos quedan pendientes. Inténtelo de nuevo en unos días o elija otro motor.",
+        "log.kaggle.token_refused": "Kaggle no aceptó el token, o no está en esta computadora. Registre otro en la pantalla Nube.",
+        "log.kaggle.lost": "El trabajo en Kaggle se detuvo ({error}). Lo que llegó está guardado; los demás tramos quedan pendientes. Si es la primera vez, compruebe que el teléfono esté verificado en su cuenta.",
+        "log.kaggle.time_limit": "El tiempo en Kaggle se agotó ({minutes} min). Lo leído está guardado; ejecute de nuevo para continuar.",
+        "engine.colab.name": "Nube: Google Colab",
+        "engine.colab.description": "envía el texto a una máquina temporal de Google Colab, en su propia cuenta, y la borra al final. Gasta unidades de cómputo de su suscripción.",
+        "engine.gemini.name": "Nube: Gemini (clave gratuita)",
+        "engine.gemini.description": "envía el texto a Gemini, de Google. En el nivel gratuito Google puede usar los textos para mejorar sus productos, con revisión humana: nada confidencial ni con datos personales.",
+        "engine.nvidia.name": "Nube: Nemotron 3 Ultra (NVIDIA)",
+        "engine.nvidia.description": "envía el texto a NVIDIA. La clave gratuita es solo para prueba y evaluación: nada de trabajo en producción, confidencial ni con datos personales.",
+        "new_project.local_model_of_card": "Modelo local de esta máquina: {model}. Una tarjeta de video de 8 GB o más usa ornith-1.5:9b; las demás, qwen3.5:4b.",
+        "new_project.cloud_title": "Nube",
+        "new_project.cloud_help": "Solo para los motores de nube. Antes, registre la clave en la pantalla",
+        "new_project.cloud_model": "Modelo en la nube",
+        "new_project.cloud_model_automatic": "automático (el primero del motor elegido)",
+        "new_project.colab_card": "Tarjeta de Google Colab",
+        "new_project.colab_card_help": "La A100 es la más rápida de las que probamos. La L4 cuesta menos por hora, pero tarda más, y no admite ornith-1.5:35b. La G4 suele no estar disponible y no fue medida.",
+        "new_project.cloud_consent": "Autorizo el envío del texto de los documentos de este proyecto, por internet, al servicio de nube elegido.",
+        "nav.cloud": "Nube",
+        "cloud.title": "Nube: claves y modelos",
+        "cloud.intro": "Opcional. Sirve para trabajar más rápido o en una computadora sin tarjeta de video. Apagada, ningún texto sale de esta computadora. Encendida, va solo el texto de los proyectos en que usted elija un motor de nube y marque la autorización.",
+        "cloud.keys_help": "Las claves quedan cifradas por Windows, solo en esta computadora y solo para su usuario. No van al proyecto ni a Google Drive; en otra computadora, regístrelas de nuevo.",
+        "cloud.state_ready": "Listo en esta computadora",
+        "cloud.state_missing": "Aún no configurado en esta computadora",
+        "cloud.state_connect": "Falta conectar la cuenta de Google",
+        "cloud.key_label": "Pegue la clave",
+        "cloud.save_key": "Guardar y probar",
+        "cloud.remove": "Quitar",
+        "cloud.client_label": "Contenido del archivo JSON descargado de Google Cloud",
+        "cloud.client_file": "Elegir el archivo JSON",
+        "cloud.save_client": "Guardar el archivo",
+        "cloud.connect": "Conectar la cuenta de Google",
+        "cloud.how_to": "Cómo conseguirla, paso a paso",
+        "cloud.table_title": "Cuál elegir",
+        "cloud.result.saved": "Clave guardada y probada: funciona.",
+        "cloud.result.saved_client": "Archivo guardado. Ahora conecte la cuenta de Google.",
+        "cloud.result.removed": "Quitado de esta computadora. Para anular la clave definitivamente, bórrela también en el sitio del servicio.",
+        "cloud.result.refused": "El servicio rechazó esa clave. No se guardó. Compruebe que la copió entera.",
+        "cloud.result.unavailable": "El servicio no respondió ahora. La clave se guardó sin prueba; inténtelo más tarde.",
+        "cloud.result.bad_client": "Ese no es el archivo de un cliente del tipo \"App de escritorio\". Descargue el JSON de nuevo, en el paso 4 de la guía.",
+        "cloud.result.not_saved": "No se pudo guardar en esta computadora.",
+        "help.cloud.title": "Ayuda: Nube",
+        "help.cloud.p1": "Aquí registra la clave de cada servicio de nube. Cada uno tiene su guía, justo debajo del campo.",
+        "help.cloud.p2": "Después, en Nuevo proyecto, elija un motor de nube y marque la autorización.",
+        "config_error.cloud_model_invalid": "Ese motor de nube no tiene el modelo {value}. Opciones: {options}.",
+        "config_error.colab_card_invalid": "Tarjeta de Colab desconocida: {value}. Opciones: {options}.",
+        "config_error.colab_does_not_fit": "El modelo {model} no cabe en la tarjeta {card}. Elija la A100 o la G4.",
+        "config_error.cloud_consent_required": "Para usar un motor de nube, marque la autorización para enviar el texto de los documentos.",
+        "log.cloud.started": "Clasificación en la nube iniciada con el modelo {model}. El texto de los tramos pendientes se envía por internet.",
+        "log.cloud.summary": "Clasificación en la nube completa con {model}: {windows} tramo(s) analizado(s); {items} pieza(s) identificada(s) (confianza alta: {high}, media: {medium}, baja: {low}) y {invalid} descartada(s) por error.",
+        "log.cloud.no_consent": "Este proyecto no autoriza el envío de los documentos a la nube. No se envió nada.",
+        "log.cloud.key_missing": "Falta la clave de este servicio en esta computadora. Regístrela en la pantalla Nube y ejecute la clasificación de nuevo.",
+        "log.cloud.key_refused": "El servicio rechazó la clave (código {code}). Registre otra en la pantalla Nube. Los tramos que faltan quedan pendientes.",
+        "log.cloud.model_unavailable": "El servicio ya no ofrece el modelo {model}. Los tramos que faltan quedan pendientes.",
+        "log.cloud.quota_used_up": "La cuota gratuita de hoy del modelo {model} se agotó. Lo leído está guardado; ejecute la clasificación de nuevo mañana para continuar desde donde se detuvo.",
+        "log.cloud.service_down": "El servicio de nube no respondió después de {attempts} intentos ({error}). Lo leído está guardado; ejecute la clasificación de nuevo más tarde.",
+        "log.cloud.window_unread": "El tramo {window} no tuvo respuesta ({error}). Queda pendiente para la próxima ejecución.",
+        "log.colab.asking": "Pidiendo a Google Colab una máquina con tarjeta {card}.",
+        "log.colab.preparing": "Máquina de Colab encendida ({card}). Instalando el modelo {model} y enviando {windows} tramo(s); la preparación tarda unos minutos.",
+        "log.colab.reading": "El modelo empezó a leer en Colab, {minutes} min después de encender la máquina.",
+        "log.colab.deleted": "Máquina de Colab ({card}) borrada después de {minutes} min. Ya no gasta unidades.",
+        "log.colab.machine_left": "Una máquina de Colab puede haber quedado encendida y no fue posible borrarla ahora. Abra colab.research.google.com, menú Entorno de ejecución, Administrar sesiones, y termínela. El programa lo intenta de nuevo al abrir.",
+        "log.colab.does_not_fit": "El modelo {model} no cabe en la tarjeta {card} de Colab.",
+        "log.colab.sign_in_needed": "El acceso a la cuenta de Google caducó o no se hizo. Abra la pantalla Nube y haga clic en Conectar la cuenta de Google.",
+        "log.colab.no_machine": "Google Colab no entregó una máquina con tarjeta {card} ({error}). Inténtelo más tarde o elija otra tarjeta. No se envió nada.",
+        "log.colab.other_card": "Colab entregó otra tarjeta ({found}) en lugar de la {card}, con otro precio. La máquina se borró y no se envió nada.",
+        "log.colab.lost": "El trabajo en Colab se detuvo ({error}). Lo que ya llegó está guardado; los demás tramos quedan pendientes.",
+        "log.colab.time_limit": "Se alcanzó el límite de {minutes} min en Colab, para no gastar demasiadas unidades. Lo que ya llegó está guardado; ejecute de nuevo para continuar.",
+        "log.colab.stalled": "La máquina de Colab estuvo {minutes} min sin avanzar y se apagó. Lo que ya llegó está guardado.",
+        "new_project.local_model_no_ollama": "Ollama no responde en 127.0.0.1:11434 o todavía no tiene modelo. El motor \"local\" necesita que esté activo al momento de clasificar, con el modelo {default}; si está detenido, el sistema recurre al motor de reglas con aviso.",
         "new_project.section_instructions": "Instrucciones del proyecto",
         "new_project.instructions_role": "Rol en las instrucciones",
         "new_project.instructions_role_placeholder": "en blanco usa la plantilla predeterminada",
@@ -3336,19 +3556,8 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
             'Use "TODOS" para no preocuparse por la lista, dentro del límite de seguridad (nunca '
             "indexa ejecutables, comprimidos, bases de datos, claves ni audio y vídeo, que tienen casilla propia)."
         ),
-        "hint.classification_engine": (
-            '"automático" usa el motor "local" (IA corriendo en esta máquina) si el hardware lo '
-            'permite, si no cae en "reglas" (determinístico, sin IA). "reglas" siempre fuerza el '
-            'determinístico; "local" siempre fuerza la IA local.'
-        ),
-        "hint.local_model": (
-            "La lista muestra lo instalado en Ollama de esta máquina, siempre consultado en "
-            "127.0.0.1, sin cuenta y sin internet. El motor \"local\" clasifica con el modelo "
-            "elegido aquí. Más rápido usa qwen3.5:4b; Mejor calidad usa ornith-1.5:9b, que necesita "
-            "8 GB de VRAM para correr entero en la tarjeta. El proyecto nuevo empieza en Mejor "
-            "calidad con una tarjeta así, y en Más rápido con las menores. Elegir otro modelo sirve "
-            "para comparar. Con Ollama detenido, la clasificación recurre al motor de reglas con aviso."
-        ),
+        "hint.classification_engine": "\"automático\" usa la IA de esta máquina si el hardware lo permite, si no, las reglas; nunca elige la nube. \"reglas\" no usa IA. \"local\" fuerza la IA de esta máquina. Los motores de nube envían el texto por internet y solo funcionan con la clave registrada y la autorización marcada.",
+        "hint.local_model": "El motor \"local\" habla solo con el Ollama de esta máquina, en 127.0.0.1, sin cuenta y sin internet. El modelo se elige por la tarjeta de video: ornith-1.5:9b necesita 8 GB de VRAM para funcionar entero en la tarjeta y acierta más; en las menores, qwen3.5:4b evita desbordar a la RAM, que es mucho más lenta. Con Ollama detenido y sin tarjeta de video, la clasificación recurre al motor de reglas con aviso.",
         "hint.processing_mode": (
             'Controla si el motor "local" usa la GPU. "forzar GPU" es igual que automático: los dos usan el máximo de '
             'GPU disponible y solo usan RAM para lo que no quepa; "solo CPU/RAM" nunca usa la GPU, '
@@ -3501,8 +3710,8 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         ),
         "help.new_project.p3": (
             'La sección "Clasificación" decide cómo se identifican las piezas de la colección: un '
-            "motor determinístico por reglas (sin IA) o un modelo de IA corriendo en esta máquina; "
-            "\"Automático\" elige uno de los dos según el equipo."
+            "motor determinístico por reglas (sin IA), un modelo de IA corriendo en esta máquina o, si usted lo activa, un servicio de nube; "
+            "\"Automático\" elige uno de los dos primeros según el equipo."
         ),
         "help.run.title": "Ayuda: Ejecución",
         "help.run.p1": (
@@ -3546,13 +3755,13 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "about.project_label": "Página del proyecto",
         "about.description": (
             "Convierte una carpeta de documentos legales/archivísticos en un índice, cronología e "
-            "instrucciones listas para un Claude Project. Lee y clasifica todo en esta máquina; los componentes "
+            "instrucciones listas para un Claude Project. Lee y clasifica todo en esta máquina, salvo que usted active un motor de nube; los componentes "
             "opcionales (formatos antiguos, transcripción de audio y vídeo, idiomas extra del OCR) necesitan "
             "una descarga única y, sin ella, se omiten con el motivo."
         ),
         "about.technology": (
             "Python, FastAPI, SQLite y Ollama (qwen3.5:4b) corriendo localmente; ningún documento "
-            "o dato de la colección sale de esta máquina durante el procesamiento."
+            "o dato de la colección sale de esta máquina, salvo que usted active un motor de nube en un proyecto."
         ),
         "components.title": "Componentes descargados",
         "components.help": "Datos que GClaude Indexer descargó bajo demanda para esta máquina, como los idiomas del OCR. Quedan solo en la carpeta privada de esta máquina. Quitarlos libera espacio; si un componente vuelve a hacer falta, se descarga de nuevo.",
@@ -4627,6 +4836,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "log.settings.window": "Configuración automática después del escaneo: ventanas de {value} página(s), con una superposición de {overlap}. Ventana: {window_reason} Superposición: {overlap_reason}",
         "log.settings.chars_per_page": "Configuración automática: texto de PDF y de imagen limitado a {value} caracteres por página. {reason}",
         "log.settings.ocr_language": "Configuración automática: idioma del OCR \"{value}\". {reason}",
+        "auto.reason.window_cloud": "el tamaño con que se midieron los modelos de nube",
         "auto.reason.window_local": "el motor local lee mejor tramos cortos.",
         "auto.reason.window_rules": "el motor de reglas no depende del contexto, y las ventanas más grandes son más rápidas.",
         "auto.reason.overlap_zero": "casi solo hay documentos completos, que nunca quedan partidos entre dos ventanas.",

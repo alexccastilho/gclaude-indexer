@@ -6,7 +6,8 @@
 """Picks and runs the right classification engine according to
 `config.classification_engine` (spec section 6, form field) — the link
 between the form and the engines. `automatic` picks `local` if the hardware
-allows a model, otherwise `rules`.
+allows a model, otherwise `rules`; it never picks a cloud engine, which only
+runs when the project asks for it by name.
 
 NOTE: `config.classification_engine` speaks the same English vocabulary
 as `classification.VALID_ENGINES` — "rules", "local" — plus
@@ -23,7 +24,9 @@ import sqlite3
 from dataclasses import dataclass
 
 from .config import ProjectConfig
-from .engine_names import ENGINE_AUTOMATIC, ENGINE_LOCAL, ENGINE_RULES
+from .cloud_models import cloud_model
+from .engine_cloud import classify_pending as classify_pending_cloud
+from .engine_names import CLOUD_ENGINES, ENGINE_AUTOMATIC, ENGINE_LOCAL, ENGINE_RULES
 from .hardware import diagnose, choose_model
 from .engine_local import classify_pending as classify_pending_local
 from .local_models import model_to_use
@@ -32,8 +35,8 @@ from .engine_rules import classify_pending as classify_pending_rules
 
 @dataclass(frozen=True)
 class EngineDecision:
-    """The engine a classification step runs, and the model when it is the
-    local one. Decided once per step run (`decide_engine`, called by
+    """The engine a classification step runs, and the model when it
+    reads with one. Decided once per step run (`decide_engine`, called by
     `pipeline.begin_step`), which records it in `run.engine`/`run.model`
     and hands the same decision to `run_classification`, so the row cannot
     name an engine or a model other than the one that ran (Ollama could come
@@ -54,6 +57,8 @@ def decide_engine(
     decision, taken inside `engine_local.classify_pending`."""
     if config.classification_engine != ENGINE_AUTOMATIC:
         engine = config.classification_engine
+        if engine in CLOUD_ENGINES:
+            return EngineDecision(engine, cloud_model(engine, config.cloud_model))
         return EngineDecision(engine, model_to_use(config) if engine == ENGINE_LOCAL else None)
     model = model_to_use(config)
     diagnostics = diagnose(conn, language=language)
@@ -73,7 +78,7 @@ def run_classification(
     conn: sqlite3.Connection, config: ProjectConfig, *, should_stop=None, language: str | None = None,
     decision: EngineDecision | None = None,
 ) -> tuple[str, object]:
-    """Runs step 6 (`rules`/`local`). Returns `(engine_used, result)`.
+    """Runs step 6 (`rules`, `local` or a cloud engine). Returns `(engine_used, result)`.
 
     `decision`: the engine already decided for this run
     (`pipeline.begin_step` decides it before the step, to record it);
@@ -93,6 +98,12 @@ def run_classification(
             conn, config, should_stop=should_stop, language=language, model=decision.model
         )
         return ENGINE_LOCAL, result
+
+    if decision.engine in CLOUD_ENGINES:
+        result = classify_pending_cloud(
+            conn, config, decision.engine, should_stop=should_stop, language=language, model=decision.model
+        )
+        return decision.engine, result
 
     result = classify_pending_rules(conn, config, should_stop=should_stop, language=language)
     return ENGINE_RULES, result

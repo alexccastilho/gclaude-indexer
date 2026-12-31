@@ -162,7 +162,7 @@ The project folder itself, if it is synced by Google Drive, is never touched: de
 
 ## The screens of the app
 
-The interface has seven screens, plus **Manual** and **About**:
+The interface has eight screens, plus **Manual** and **About**:
 
 1. **Projects**: every project this computer knows, with creation date and status. It is where the program opens.
    - **Shared catalog**: point it at a folder inside Google Drive and every computer connected to that Drive sees, opens, edits and deletes the same projects. Without it, the list of projects stays on this machine only, even with the projects synced. Projects stored on another computer's local disk appear marked as out of reach.
@@ -174,6 +174,7 @@ The interface has seven screens, plus **Manual** and **About**:
 5. **Result**: the quality score, the pending items, a preview of each generated file, the package for Claude with the token budget and the list of what was left out for size, a button to open the output folder and **Free up space**, which deletes the intermediate files in the local work folder (OCR'd PDFs and text slices). The database, the reports and the logs are never touched by it.
 6. **Search the collection**: full-text search over the project's pages, with the excerpt and the page of each result. An optional box also queries the Senate's LexML (see [Topic search and LexML](#topic-search-and-lexml)).
 7. **Sets**: several collections in a single Claude Project (see [Several collections in one Project](#several-collections-in-one-project-sets)).
+8. **Cloud**: the keys of the cloud engines, how to get each one and which model to choose.
 
 The header of every screen has a language selector, a theme selector (Studio, Studio dark, Light, Dark, Sepia, High contrast, Aurora, Gown, Graphite, Ocean, Glass, Glass dark, Apple and Apple dark) and a layout selector (Workspace, Default, Technical, Editorial and Compact). The choices are stored in your browser. Motion between screens is turned off when Windows asks for less motion.
 
@@ -253,7 +254,14 @@ Classification (deciding what each page is, who wrote it and when) is the only s
 |---|---|---|---|
 | `rules` | free | no | nothing: runs on any Windows machine |
 | `local` | free | no | Ollama, installed automatically; faster with a GPU, works without one |
+| `colab` | units of your Colab plan | yes, to a temporary machine in your account | a paid Colab plan and your own Google Cloud client file |
+| `kaggle` | free, about 30 hours a week | yes, to a private notebook in your account | a Kaggle token and a verified phone; personal, non-commercial use only |
+| `gemini` | free key | yes, to Google | a Google AI Studio key |
+| `openrouter_free` | free, 50 requests a day | yes, to OpenRouter and the model's host | an OpenRouter key |
+| `nvidia` | free key, trial use only | yes, to NVIDIA | an NVIDIA key |
 | `automatic` | | | picks `local` if the hardware can take it, otherwise `rules` |
+
+**Cloud engines.** Entered on the **Cloud** screen, which has a step-by-step guide for each key. Keys are encrypted by Windows (DPAPI) in this computer's private folder and never go to the project or to Drive. A project uses one only with the authorization ticked. When the service refuses, runs out of quota or goes down, the run stops, keeps what was read and leaves the rest pending; it never falls back to `rules`. On Colab the program creates the machine, sends the text of the pending pages and its own reading code, and deletes the machine at the end, on a pause and on an error, with a 2-hour limit. If the computer goes down in the middle, the machine is deleted the next time the program opens. On Kaggle it creates a private dataset and a private notebook and deletes both; the answers arrive only when the notebook ends, so pausing before that loses the reading. The key of Colab or Kaggle cannot be removed while something of the program is still there. The local model is now chosen by the card: `ornith-1.5:9b` with 8 GB or more, `qwen3.5:4b` otherwise; a project saved with another model keeps it.
 
 `rules` is deterministic: it looks for known document-type markers, date patterns and signature blocks, with no machine-learning model, so the result is reproducible and needs no installation. `local` uses an open model served by [Ollama](https://ollama.com) on your own machine (`http://127.0.0.1:11434`, never a remote address, never through a proxy) and generally gives better results than `rules`, at the cost of the disk space, the download and (optionally) the GPU listed under Requirements. With a graphics card, the local engine waits for Ollama to come back instead of falling back to the rules; without one, it falls back and returns to the model when it answers.
 

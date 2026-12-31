@@ -118,9 +118,9 @@
   <div class="quality-header">
     {%- set engine_key = 'engine.' ~ quality.engine ~ '.name' %}
     {%- set engine_name = t(engine_key) if t(engine_key) != engine_key else quality.engine %}
-    {#- The model only means something for the local engine: "Rules" with
+    {#- The model only means something for an engine that reads with one: "Rules" with
         "qwen3.5:4b" next to it read as if a model had classified. #}
-    <span class="quality-run">{{ t('result.quality_run', engine=engine_name, model=(quality.model if quality.engine == ENGINE_LOCAL else '-')) }}</span>
+    <span class="quality-run">{{ t('result.quality_run', engine=engine_name, model=(quality.model if quality.engine in MODEL_ENGINES else '-')) }}</span>
     <span class="quality-score" title="{{ t('result.quality_score_label') }}">{{ quality.score }}<small>/100</small></span>
   </div>
   {% if quality.total_items == 0 %}

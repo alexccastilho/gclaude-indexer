@@ -33,7 +33,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .config import ProjectConfig
-from .engine_names import ENGINE_LOCAL, ENGINE_RULES
+from .engine_names import CLOUD_ENGINES, ENGINE_LOCAL, ENGINE_RULES
 from .project import merge_project_config
 from .events import record_event
 from .file_types import PAGED_CATEGORIES, PDF_CATEGORY, TEXT_CATEGORY, category_of_extension
@@ -64,6 +64,10 @@ SCOPE_WINDOWS = "windows"
 # default.
 WINDOW_LOCAL = 8
 WINDOW_RULES = 16
+# The size every cloud model was measured with (docs/QUALITY.md). The larger
+# models keep the pieces' limits at 16 pages, and half of the requests is
+# half of the free quota.
+WINDOW_CLOUD = 16
 MIN_CHARS = 1500
 MAX_CHARS = 4000
 # A page written in Chinese, Japanese or Korean (`language_detect.CJK_SCRIPTS`):
@@ -118,6 +122,8 @@ def _inventory(conn: sqlite3.Connection) -> list[tuple[str, str]]:
 
 
 def window_for_engine(engine: str) -> int:
+    if engine in CLOUD_ENGINES:
+        return WINDOW_CLOUD
     return WINDOW_LOCAL if engine == ENGINE_LOCAL else WINDOW_RULES
 
 
@@ -146,7 +152,7 @@ def _effective_engine(conn: sqlite3.Connection, config: ProjectConfig, language:
 
         return resolve_effective_engine(conn, config, language=language)
     except Exception:
-        if config.classification_engine in (ENGINE_LOCAL, ENGINE_RULES):
+        if config.classification_engine in (ENGINE_LOCAL, ENGINE_RULES, *CLOUD_ENGINES):
             return config.classification_engine
         try:
             return ENGINE_LOCAL if list_installed_models() else ENGINE_RULES
@@ -231,7 +237,12 @@ def decide(
     window = window_for_engine(engine)
     overlap = overlap_for(window, share)
     decision = AutoSettings(scope=scope, pages_per_window=window, overlap=overlap, engine=engine)
-    decision.reasons["window"] = "auto.reason.window_local" if engine == ENGINE_LOCAL else "auto.reason.window_rules"
+    if engine in CLOUD_ENGINES:
+        decision.reasons["window"] = "auto.reason.window_cloud"
+    else:
+        decision.reasons["window"] = (
+            "auto.reason.window_local" if engine == ENGINE_LOCAL else "auto.reason.window_rules"
+        )
     decision.reasons["overlap"] = (
         "auto.reason.overlap_zero" if overlap == 0 else "auto.reason.overlap_repeat"
     )

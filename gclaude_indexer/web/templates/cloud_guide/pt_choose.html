@@ -1,0 +1,34 @@
+<p>Em todas as colunas, 10 é o melhor resultado e 0 é o pior. O motivo de cada nota está abaixo dela.</p>
+<div class="manual-table-wrap">
+<table class="manual-table score-table">
+  <thead><tr><th>Modelo</th><th>Nota final</th><th>Qualidade</th><th>Velocidade</th><th>Custo</th><th>Confiabilidade</th><th>Privacidade</th></tr></thead>
+  <tbody>
+    <tr><td>Gemini 3.1 Flash-Lite</td><td><strong>8,1</strong></td><td><strong>8,6</strong><small>41 de 41 peças; tipo 66%, data 85%, autor 80%</small></td><td><strong>7,4</strong><small>12 min (estimativa)</small></td><td><strong>10</strong><small>grátis</small></td><td><strong>10</strong><small>nenhuma falha</small></td><td><strong>2</strong><small>o provedor pode usar os textos</small></td></tr>
+    <tr><td>Nemotron 3 Ultra</td><td><strong>8,0</strong></td><td><strong>8,9</strong><small>41 de 41 peças; tipo 61%, data 100%, autor 90%</small></td><td><strong>7,0</strong><small>13 min (estimativa)</small></td><td><strong>10</strong><small>grátis</small></td><td><strong>8,6</strong><small>2 falhas em 14 pedidos, refeitos com êxito</small></td><td><strong>2</strong><small>o provedor pode usar os textos</small></td></tr>
+    <tr><td>Ornith 35B, Colab A100</td><td><strong>7,8</strong></td><td><strong>8,7</strong><small>41 de 41 peças; tipo 51%, data 100%, autor 95%</small></td><td><strong>5,5</strong><small>21 min (estimativa)</small></td><td><strong>7,1</strong><small>3,3 unidades</small></td><td><strong>10</strong><small>nenhuma falha</small></td><td><strong>7</strong><small>máquina temporária na sua conta</small></td></tr>
+    <tr><td>Ornith 9B, Colab A100</td><td><strong>7,8</strong></td><td><strong>7,8</strong><small>40 de 41 peças; tipo 43%, data 80%, autor 78%</small></td><td><strong>6,8</strong><small>14 min</small></td><td><strong>8,0</strong><small>2,2 unidades</small></td><td><strong>10</strong><small>nenhuma falha</small></td><td><strong>7</strong><small>máquina temporária na sua conta</small></td></tr>
+    <tr><td>Gemini 3.5 Flash-Lite</td><td><strong>7,7</strong></td><td><strong>8,6</strong><small>41 de 41 peças; tipo 68%, data 81%, autor 83%</small></td><td><strong>7,4</strong><small>12 min (estimativa)</small></td><td><strong>10</strong><small>grátis</small></td><td><strong>7,1</strong><small>5 falhas em 17 pedidos, refeitos com êxito</small></td><td><strong>2</strong><small>o provedor pode usar os textos</small></td></tr>
+    <tr><td>Muse 30B, Colab A100</td><td><strong>7,7</strong></td><td><strong>8,6</strong><small>41 de 41 peças; tipo 66%, data 88%, autor 82%</small></td><td><strong>5,3</strong><small>22 min</small></td><td><strong>6,9</strong><small>3,5 unidades</small></td><td><strong>10</strong><small>nenhuma falha</small></td><td><strong>7</strong><small>máquina temporária na sua conta</small></td></tr>
+    <tr><td>Ornith 9B, Colab L4</td><td><strong>7,0</strong></td><td><strong>7,8</strong><small>40 de 41 peças; tipo 43%, data 80%, autor 78%</small></td><td><strong>2,8</strong><small>49 min</small></td><td><strong>8,0</strong><small>2,2 unidades</small></td><td><strong>10</strong><small>nenhuma falha</small></td><td><strong>7</strong><small>máquina temporária na sua conta</small></td></tr>
+    <tr><td>Muse 30B, Colab L4</td><td><strong>6,9</strong></td><td><strong>8,6</strong><small>41 de 41 peças; tipo 66%, data 88%, autor 82%</small></td><td><strong>1,4</strong><small>76 min</small></td><td><strong>7,0</strong><small>3,5 unidades</small></td><td><strong>10</strong><small>nenhuma falha</small></td><td><strong>7</strong><small>máquina temporária na sua conta</small></td></tr>
+    <tr><td>Qwen 4B, PC com placa de 6 GB</td><td><strong>6,5</strong></td><td><strong>6,7</strong><small>34 de 41 peças; tipo 47%, data 65%, autor 56%</small></td><td><strong>0</strong><small>123 min</small></td><td><strong>10</strong><small>grátis</small></td><td><strong>10</strong><small>nenhuma falha</small></td><td><strong>10</strong><small>nada sai do PC</small></td></tr>
+    <tr><td>GLM 5.3, OpenRouter</td><td><strong>6,0</strong></td><td><strong>8,4</strong><small>41 de 41 peças; tipo 52%, data 87%, autor 86%</small></td><td><strong>0</strong><small>4 dias: só 50 pedidos grátis por dia</small></td><td><strong>10</strong><small>grátis</small></td><td><strong>3,5</strong><small>22 falhas em 34 pedidos, refeitos com êxito</small></td><td><strong>4</strong><small>passa por duas empresas, que declaram não treinar com os textos</small></td></tr>
+  </tbody>
+</table>
+</div>
+<ul>
+  <li><strong>Nota final:</strong> média das outras cinco: qualidade vale 45%, velocidade 20%, custo 15%, confiabilidade 10% e privacidade 10%.</li>
+  <li><strong>Qualidade:</strong> quanto o índice acertou no acervo de demonstração, conferido contra um gabarito de 41 peças. 10 é tudo certo. O tipo só conta quando é idêntico ao do gabarito: &quot;parecer jurídico&quot; no lugar de &quot;parecer&quot; vale como erro. Diferença de até meio ponto é empate.</li>
+  <li><strong>Velocidade:</strong> tempo para classificar pouco mais de 2 mil páginas, com o preparo da máquina. 10 é até 5 minutos; 0 é 2 horas ou mais.</li>
+  <li><strong>Custo:</strong> 10 não gasta nada. No Colab, a nota cai conforme as unidades de computação gastas nessas páginas.</li>
+  <li><strong>Confiabilidade:</strong> 10 quer dizer nenhuma falha; quanto menor a nota, mais pedidos o serviço recusou na primeira tentativa. O programa refaz o pedido sozinho, e nenhuma página se perdeu.</li>
+  <li><strong>Privacidade:</strong> 10 é nada sair do computador; 7 é o texto ir a uma máquina temporária da sua própria conta; 4 é passar por empresas que declaram não treinar com ele; 2 é o provedor poder usar os textos para melhorar os produtos dele.</li>
+</ul>
+<p>Medido em 30 e 31/12/2026. Detalhes em <code>docs/QUALITY.pt-BR.md</code>. O que indicamos:</p>
+<ul>
+  <li><strong>Documentos de trabalho, sigilosos ou com dados pessoais:</strong> modelo local. Nada sai do computador.</li>
+  <li><strong>Com assinatura do Colab, e se as regras do trabalho permitirem:</strong> Ornith 35B na A100.</li>
+  <li><strong>Material público, como leis e apostilas livres:</strong> Gemini 3.1 Flash-Lite, grátis e rápido.</li>
+  <li><strong>Kaggle:</strong> grátis, só para estudo e uso pessoal. Experimental: ainda não medimos nem confirmamos uma leitura completa. <strong>OpenRouter:</strong> grátis, até cerca de 700 páginas por dia.</li>
+  <li><strong>Nemotron:</strong> só para testar e comparar.</li>
+</ul>

@@ -56,9 +56,10 @@ def _version() -> str:
 
 def run(
     source: Path, output: Path, engine: str = "rules", model: str = "automatic", language: str = "pt",
-    window: int | None = None, overlap: int | None = None,
+    window: int | None = None, overlap: int | None = None, card: str | None = None, cloud_consent: bool = False,
 ) -> dict:
     from gclaude_indexer.config import config_from_input
+    from gclaude_indexer.engine_names import CLOUD_ENGINES, MODEL_ENGINES
     from gclaude_indexer.db import connect, init_schema
     from gclaude_indexer.import_items import import_and_consolidate
     from gclaude_indexer.artifacts import generate_all_artifacts
@@ -87,8 +88,13 @@ def run(
         "output_folder": str(output),
         "extensions": EXTENSIONS,
         "classification_engine": engine,
-        "local_model": model,
+        "local_model": model if engine == "local" else "automatic",
+        "cloud_consent": cloud_consent,
     }
+    if engine in CLOUD_ENGINES:
+        project_input["cloud_model"] = model
+    if card is not None:
+        project_input["colab_card"] = card
     # Without these two, the default of `ProjectConfig` applies (16 pages,
     # overlap 2): this script does not resolve `auto_settings`
     # (`resolve_settings=False` below), which only the interface resolves; the
@@ -131,7 +137,7 @@ def run(
     info = {
         "engine": engine_used,
         # The model actually used, not the name of the profile ("automatic").
-        "model": decision.model if engine == "local" else "",
+        "model": decision.model if engine in MODEL_ENGINES else "",
         "version": _version(),
         "machine": platform.node(),
         "started_at": started_at,
@@ -154,10 +160,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("output", type=Path, help="output folder of the project (project.db, index.md, run_info.json)")
     # The Portuguese spellings are the ones written down in older notes and
     # scripts: they stay as aliases.
-    parser.add_argument("--engine", "--motor", dest="engine", choices=["rules", "local"], default="rules",
-                        help="rules: rules only, runs on any machine; local: a model through Ollama")
+    parser.add_argument("--engine", "--motor", dest="engine", choices=["rules", "local", "colab", "kaggle", "gemini", "openrouter_free", "nvidia"],
+                        default="rules", help="rules: rules only, runs on any machine; local: a model through Ollama; "
+                        "the others: cloud, with the key entered on the Cloud screen")
     parser.add_argument("--model", "--modelo", dest="model", default="automatic",
-                        help="Ollama model for --engine local (default: automatic)")
+                        help="model of the engine (default: automatic)")
+    parser.add_argument("--card", dest="card", default=None, help="Colab card: A100, L4 or G4")
+    parser.add_argument("--allow-cloud", dest="allow_cloud", action="store_true",
+                        help="authorizes sending the text of the documents to the cloud engine")
     parser.add_argument("--window", "--janela", dest="window", type=int, default=None,
                         help="pages per window (project default: 16)")
     parser.add_argument("--overlap", "--sobreposicao", dest="overlap", type=int, default=None,
@@ -168,7 +178,7 @@ def main(argv: list[str] | None = None) -> int:
 
     print(f"Indexing {args.source} with the '{args.engine}' engine...")
     info = run(args.source, args.output, engine=args.engine, model=args.model, language=args.language,
-               window=args.window, overlap=args.overlap)
+               window=args.window, overlap=args.overlap, card=args.card, cloud_consent=args.allow_cloud)
     print(f"Done in {info['duration_s']} s: {info['windows']} window(s), {info['items']} piece(s). "
           f"Output in {args.output.resolve()}.")
     return 0

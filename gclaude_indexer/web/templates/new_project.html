@@ -167,31 +167,53 @@
     </ul>
     <p class="help">{{ t('new_project.help_engine') }}</p>
 
-    <label for="local_model">{{ t('new_project.local_model') }} {{ m.tooltip(t, 'hint.local_model') }}</label>
-    {# Two profiles first ("fastest" / "best quality"), then every other
-       installed model, for whoever wants to compare. #}
-    {% set chosen_model = values.local_model or default_local_model %}
-    {% set profile_models = local_model_profiles.values() | list %}
-    {% set others = local_models | reject('in', profile_models) | list %}
-    {% if chosen_model not in local_model_profiles and chosen_model not in others %}{% set others = [chosen_model] + others %}{% endif %}
-    <select id="local_model" name="local_model">
-      <optgroup label="{{ t('new_project.local_model_profiles') }}">
-        {% for profile, profile_model in local_model_profiles.items() %}
-        <option value="{{ profile }}" {% if chosen_model == profile %}selected{% endif %}>{{ t('new_project.local_model_profile_' + profile, model=profile_model) }}</option>
-        {% endfor %}
-      </optgroup>
-      {% if others %}
-      <optgroup label="{{ t('new_project.local_model_others') }}">
-        {% for model in others %}
-        <option value="{{ model }}" {% if chosen_model == model %}selected{% endif %}>{{ model }}</option>
-        {% endfor %}
-      </optgroup>
-      {% endif %}
-    </select>
-    <p class="help">{{ t('new_project.help_local_model') }}</p>
+    <p class="help">{{ t('new_project.local_model_of_card', model=local_model_of_card) }} {{ m.tooltip(t, 'hint.local_model') }}</p>
     {% if not local_models %}
-    <p class="help notice-inline">{{ t('new_project.local_model_no_ollama', default=local_model_profiles.get(default_local_model, default_local_model)) }}</p>
+    <p class="help notice-inline">{{ t('new_project.local_model_no_ollama', default=local_model_of_card) }}</p>
     {% endif %}
+
+    <div class="cloud-options" id="cloud-options">
+      <p class="help">{{ t('new_project.cloud_help') }} <a href="/cloud" target="_blank">{{ t('nav.cloud') }}</a>.</p>
+      <label for="cloud_model">{{ t('new_project.cloud_model') }}</label>
+      <select id="cloud_model" name="cloud_model">
+        <option value="automatic">{{ t('new_project.cloud_model_automatic') }}</option>
+        {% for engine, models in cloud_models.items() %}
+        <optgroup label="{{ t('engine.' ~ engine ~ '.name') }}" data-engine="{{ engine }}">
+          {% for model in models %}
+          <option value="{{ model }}" {% if values.cloud_model == model %}selected{% endif %}>{{ model }}</option>
+          {% endfor %}
+        </optgroup>
+        {% endfor %}
+      </select>
+      <div id="colab-options">
+        <label for="colab_card">{{ t('new_project.colab_card') }}</label>
+        <select id="colab_card" name="colab_card">
+          {% for card in colab_cards %}
+          <option value="{{ card }}" {% if values.colab_card == card %}selected{% endif %}>{{ card }}</option>
+          {% endfor %}
+        </select>
+        <p class="help">{{ t('new_project.colab_card_help') }}</p>
+      </div>
+      <label class="checkbox"><input type="checkbox" name="cloud_consent" {% if values.cloud_consent %}checked{% endif %}> {{ t('new_project.cloud_consent') }}</label>
+    </div>
+    <script>
+      // Without JavaScript every option shows; the server checks them anyway.
+      (() => {
+        const engine = document.getElementById('classification_engine');
+        const model = document.getElementById('cloud_model');
+        const groups = [...model.querySelectorAll('optgroup')];
+        const update = () => {
+          const mine = groups.find((group) => group.dataset.engine === engine.value);
+          document.getElementById('cloud-options').hidden = !mine;
+          document.getElementById('colab-options').hidden = engine.value !== 'colab';
+          groups.forEach((group) => { group.hidden = group.disabled = group !== mine; });
+          const chosen = model.selectedOptions[0];
+          if (chosen && chosen.parentElement.disabled) model.value = 'automatic';
+        };
+        engine.addEventListener('change', update);
+        update();
+      })();
+    </script>
 
     <label for="processing_mode">{{ t('new_project.processing_mode') }} {{ m.tooltip(t, 'hint.processing_mode') }}</label>
     <select id="processing_mode" name="processing_mode">

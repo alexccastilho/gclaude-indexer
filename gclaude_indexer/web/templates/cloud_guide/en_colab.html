@@ -1,0 +1,13 @@
+<p>Google does not give a ready-made key for Colab. You create, only once, an "identity" of your own in Google Cloud. It takes about 10 minutes and asks for no card.</p>
+<ol>
+  <li><strong>Create a project:</strong> open <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener noreferrer">console.cloud.google.com/projectcreate</a>, with the same Google account you use on Colab, give it a name and click Create. If Google offers a free trial with a card, ignore it.</li>
+  <li><strong>Enable the API:</strong> open <a href="https://console.cloud.google.com/apis/library/colaboratory.googleapis.com" target="_blank" rel="noopener noreferrer">the Colab API page</a>, check the project at the top and click Enable.</li>
+  <li><strong>Set up the access:</strong> open <a href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noopener noreferrer">Google Auth Platform, Audience</a>, choose <em>External</em>, fill in the app name and your email and, under <em>Test users</em>, add your own email.</li>
+  <li><strong>Download the file:</strong> in <a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener noreferrer">Clients</a>, click Create client, type <em>Desktop app</em>, and download the JSON.</li>
+  <li><strong>Hand it to the program:</strong> choose the file in the field above and click <strong>Save the file</strong>.</li>
+  <li><strong>Connect:</strong> click <strong>Connect the Google account</strong> and then Allow. The "unverified app" warning is expected: the app is yours.</li>
+</ol>
+<p><strong>Cost:</strong> the computing units of your Colab plan (<a href="https://colab.research.google.com/signup" target="_blank" rel="noopener noreferrer">plans</a>). The account must have units to use the A100, L4 or G4. The program never buys units. In our tests, a thousand pages spent 1 to 1.6 units; preparing the machine spends about 0.8 on the A100, even for a small collection.</p>
+<p><strong>Protections:</strong> the machine is deleted at the end, on a pause and on an error; there is a 2-hour limit; and, if the computer goes down in the middle, the program deletes it the next time it opens. Until then it may keep spending.</p>
+<p><strong>The access expires:</strong> while your app is "in testing" at Google, it usually lasts 7 days. After that, click Connect again.</p>
+<p class="manual-tip"><strong>Warning:</strong> the Colab API is a beta version and Google may change it or not allow it on some account. The text stays on a temporary machine of your account; check whether the rules of your work allow it.</p>

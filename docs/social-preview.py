@@ -31,7 +31,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 ROOT = Path(__file__).resolve().parent.parent
 MEDIA = ROOT / "docs" / "media"
 FONTS = ROOT / "gclaude_indexer" / "web" / "static" / "fonts"
-VERSION = "0.1"
+VERSION = "0.2"
 
 WIDTH, HEIGHT = 1280, 640
 
@@ -126,9 +126,9 @@ def compose(lines: tuple[str, str], screenshot: str, output: str) -> Path:
 
 def main() -> int:
     generated = [
-        compose(("A folder of documents becomes an index", "Claude can read, locally on your PC."),
+        compose(("A folder of documents becomes an index", "Claude can read. Local by default."),
                "run-en.png", "social-preview.png"),
-        compose(("Uma pasta de documentos vira um índice", "que o Claude lê, sem sair do seu PC."),
+        compose(("Uma pasta de documentos vira um índice", "que o Claude lê. Local por padrão."),
                "run-pt.png", "social-preview-pt-BR.png"),
     ]
     for path in generated:

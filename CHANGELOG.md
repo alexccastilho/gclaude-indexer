@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-31
+
+### Added
+
+- **Cloud engines, optional and off by default.** Google Colab (Ornith 9B, Muse 30B or Ornith 35B on an A100, L4 or G4), Kaggle (experimental, not yet measured; the same models, about 30 free hours a week, personal use only), Gemini with the free AI Studio key, the free GLM 5.3 of OpenRouter, and Nemotron 3 Ultra with an NVIDIA key. For large collections and for computers without a graphics card. Automatic mode never chooses them, and each project needs its own authorization.
+- **Cloud screen**, with the step-by-step guide to get each key, a test of the key when saving it and the table of scores.
+
+### Changed
+
+- **The local model is chosen by the graphics card**: `ornith-1.5:9b` with 8 GB or more, `qwen3.5:4b` otherwise. The form no longer offers other models; a project saved with one keeps it.
+
 ## [0.1.4] - 2026-12-18
 
 ### Fixed
