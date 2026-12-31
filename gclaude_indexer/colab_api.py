@@ -337,9 +337,11 @@ class _WebSocket:
 
     def __init__(self, url: str, headers: dict, timeout: float):
         parts = urllib.parse.urlsplit(url)
+        context = ssl.create_default_context()
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
         try:
             raw = socket.create_connection((parts.hostname, parts.port or 443), timeout=timeout)
-            self._socket = ssl.create_default_context().wrap_socket(raw, server_hostname=parts.hostname)
+            self._socket = context.wrap_socket(raw, server_hostname=parts.hostname)
         except OSError as exc:
             raise ColabError(f"machine: {type(exc).__name__}") from None
         lines = [
